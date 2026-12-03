@@ -168,7 +168,7 @@ void showTagsSheet(BuildContext context, StoryFormController c) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: const Color(0xFFFFF5F8),
+    backgroundColor: const Color(0xFFFAF6FE),
     shape: _sheetShape,
     builder: (_) => SizedBox(
       height: MediaQuery.sizeOf(context).height * 0.62,

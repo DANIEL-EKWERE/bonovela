@@ -37,10 +37,12 @@ class ChapterEditorController extends GetxController {
     story = _author.story(args['storyId'] as String)!;
     final id = args['chapterId'] as String?;
     chapter = (id == null ? null : _author.chapter(id)) ?? _author.newChapter(story.id);
-    titleController.text = chapter.title;
-    bodyController.text = body.value = chapter.content;
-    noteController.text = chapter.note;
-    hasNote.value = chapter.note.isNotEmpty;
+    // A signed chapter's change that isn't live yet is continued, not lost.
+    final unsent = chapter.editStatus.isNotEmpty;
+    titleController.text = unsent ? chapter.editTitle : chapter.title;
+    bodyController.text = body.value = unsent ? chapter.editContent : chapter.content;
+    noteController.text = unsent ? chapter.editNote : chapter.note;
+    hasNote.value = noteController.text.isNotEmpty;
   }
 
   @override
@@ -71,14 +73,16 @@ class ChapterEditorController extends GetxController {
         return toast("Can't change this chapter", lock);
       }
       if (_author.editNeedsReview(chapter)) {
-        _author.submitChapterEdit(
+        // Leaving keeps the change unsent; only Release sends it to the editor.
+        final saved = _author.submitChapterEdit(
           chapter,
           titleController.text.trim(),
           bodyController.text,
           hasNote.value ? noteController.text.trim() : '',
         );
         Get.back();
-        return toast('Sent to your editor', 'Your edit goes live once your editor approves it.');
+        if (saved) toast('Edit saved, not sent', 'Press Release when you want your editor to review it.');
+        return;
       }
       _apply();
       _author.saveChapter(chapter);
@@ -91,6 +95,20 @@ class ChapterEditorController extends GetxController {
     if (words == 0) return toast('Write something first');
     final error = lengthError;
     if (error != null) return toast("Can't release yet", error);
+    if (_author.editNeedsReview(chapter)) {
+      final sent = _author.submitChapterEdit(
+        chapter,
+        titleController.text.trim(),
+        bodyController.text,
+        hasNote.value ? noteController.text.trim() : '',
+        send: true,
+      );
+      Get.back(); // release sheet
+      Get.back(); // editor
+      return sent
+          ? toast('Sent to your editor', 'Your edit goes live once your editor approves it.')
+          : toast('Nothing changed', 'This chapter is already live as it is.');
+    }
     isReleasing.value = true;
     await Future.delayed(const Duration(milliseconds: 600));
     _apply();

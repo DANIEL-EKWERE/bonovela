@@ -78,7 +78,14 @@ class _UserHeader extends GetView<ProfileController> {
                         ],
                       ),
                       Text(
-                        user == null ? 'Sync your library and wallet across devices' : 'ID: ${user.id}',
+                        user == null
+                            ? 'Sync your library and wallet across devices'
+                            : user.readerId.isEmpty
+                            ? 'Not linked to Bonovela yet · sign in with email to get your ID'
+                            : [
+                                'Reader ID: ${user.readerId}',
+                                if (user.authorId.isNotEmpty) 'Author ID: ${user.authorId}',
+                              ].join(' · '),
                         style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                       ),
                     ],

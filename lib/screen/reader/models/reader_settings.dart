@@ -12,7 +12,7 @@ class ReaderTheme {
 
   static const List<ReaderTheme> all = [
     ReaderTheme('White', Color(0xFFFFFFFF), Color(0xFF222222), Color(0xFFFFFFFF)),
-    ReaderTheme('Blush', Color(0xFFFFF1F5), Color(0xFF2E1F27), Color(0xFFFFF7FA)),
+    ReaderTheme('Blush', Color(0xFFF8F3FD), Color(0xFF27212C), Color(0xFFFBF8FE)),
     ReaderTheme('Sepia', Color(0xFFF6EEDC), Color(0xFF3B2F22), Color(0xFFFBF5E8)),
     ReaderTheme('Mint', Color(0xFFE6F2EA), Color(0xFF1F2E25), Color(0xFFF0F8F3)),
     ReaderTheme('Night', Color(0xFF17151A), Color(0xFFB9B4BE), Color(0xFF221F26)),

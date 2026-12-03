@@ -5,7 +5,6 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_icons.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui_kit.dart';
-import '../author_calendar/author_calendar_screen.dart';
 import '../author_comments/author_comments_screen.dart';
 import '../author_discover/author_discover_screen.dart';
 import '../author_income/author_income_screen.dart';
@@ -23,13 +22,7 @@ class AuthorCenterScreen extends GetView<AuthorCenterController> {
         backgroundColor: AppColors.surface,
         body: IndexedStack(
           index: controller.tab.value,
-          children: const [
-            AuthorStoriesScreen(),
-            AuthorDiscoverScreen(),
-            AuthorCalendarScreen(),
-            AuthorCommentsScreen(),
-            AuthorIncomeScreen(),
-          ],
+          children: const [AuthorStoriesScreen(), AuthorDiscoverScreen(), AuthorCommentsScreen(), AuthorIncomeScreen()],
         ),
         bottomNavigationBar: _AuthorNav(index: controller.tab.value, onTap: controller.changeTab),
       );
@@ -44,10 +37,9 @@ class _AuthorNav extends StatelessWidget {
   const _AuthorNav({required this.index, required this.onTap});
 
   static const _items = [
-    (AppIcons.library, AppIcons.libraryFill, 'Stories'),
-    (AppIcons.gift, AppIcons.gift, 'Benefits'),
-    (AppIcons.calendar, AppIcons.calendarFill, 'Calendar'),
-    (AppIcons.chat, AppIcons.chatFill, 'Comments'),
+    (AppIcons.book, AppIcons.book, 'Story'),
+    (AppIcons.gift, AppIcons.gift, 'Writer Benefits'),
+    (AppIcons.chat, AppIcons.chatFill, 'Comment'),
     (AppIcons.income, AppIcons.wallet, 'Income'),
   ];
 
@@ -80,6 +72,9 @@ class _AuthorNav extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           label,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: i == index ? FontWeight.w600 : FontWeight.w400,

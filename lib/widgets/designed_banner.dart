@@ -71,8 +71,8 @@ class DesignedBanner extends StatelessWidget {
               shadows: const [Shadow(blurRadius: 4, color: Colors.black45, offset: Offset(0, 1))],
             ),
           );
-          final c1 = _color(bg['c1'], const Color(0xFF7A1F33));
-          final c2 = _color(bg['c2'], const Color(0xFF2B1E20));
+          final c1 = _color(bg['c1'], const Color(0xFF4F2970));
+          final c2 = _color(bg['c2'], const Color(0xFF251F2A));
           final coverW = w * _num(cover['w'], 40) / 100;
           final style = button['style'] ?? 'pill';
           final btnColor = _color(button['bg'], const Color(0xFFB8242F));

@@ -112,11 +112,11 @@ class AuthorDiscoverScreen extends StatelessWidget {
 
 /// Colours of the Writer's Benefits design.
 abstract final class _C {
-  static const pink = Color(0xFFED4F98);
-  static const ink = Color(0xFF492F42);
-  static const soft = Color(0xFFF58AB8);
-  static const light = Color(0xFFFFEAF4);
-  static const line = Color(0xFFF7BEDA);
+  static const pink = Color(0xFFA260DC);
+  static const ink = Color(0xFF3D3246);
+  static const soft = Color(0xFFC296E9);
+  static const light = Color(0xFFF5ECFD);
+  static const line = Color(0xFFDCC4F1);
 
   static Color inkAlpha(double a) => ink.withValues(alpha: a);
 

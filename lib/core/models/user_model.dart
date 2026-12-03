@@ -6,6 +6,7 @@ class UserModel {
   final String about;
   final bool isAuthor;
   final int followers;
+  final int following;
 
   /// Bonovela IDs staff search by: Reader ID (RD-100132) and, for authors,
   /// Author ID (AUT-32). Empty for accounts that exist only on this device.
@@ -20,6 +21,7 @@ class UserModel {
     this.about = '',
     this.isAuthor = false,
     this.followers = 0,
+    this.following = 0,
     this.readerId = '',
     this.authorId = '',
   });
@@ -34,6 +36,7 @@ class UserModel {
     about: about ?? this.about,
     isAuthor: isAuthor ?? this.isAuthor,
     followers: followers,
+    following: following,
     readerId: readerId,
     authorId: authorId,
   );
@@ -46,6 +49,7 @@ class UserModel {
     'about': about,
     'isAuthor': isAuthor,
     'followers': followers,
+    'following': following,
     'readerId': readerId,
     'authorId': authorId,
   };
@@ -59,6 +63,7 @@ class UserModel {
     about: j['about']?.toString() ?? '',
     isAuthor: j['is_author'] == true,
     followers: (j['followers'] as num?)?.toInt() ?? 0,
+    following: (j['following'] as num?)?.toInt() ?? 0,
     readerId: j['reader_id']?.toString() ?? '',
     authorId: j['author_id']?.toString() ?? '',
   );
@@ -71,6 +76,7 @@ class UserModel {
     about: j['about']?.toString() ?? '',
     isAuthor: j['isAuthor'] == true,
     followers: (j['followers'] as num?)?.toInt() ?? 0,
+    following: (j['following'] as num?)?.toInt() ?? 0,
     readerId: j['readerId']?.toString() ?? '',
     authorId: j['authorId']?.toString() ?? '',
   );

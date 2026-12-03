@@ -23,8 +23,9 @@ class AuthController extends GetxController {
     if (!_checkTerms()) return;
     loadingProvider.value = provider;
     await Future.delayed(const Duration(milliseconds: 800));
-    _account.socialLogin(provider);
+    final error = _account.socialLogin(provider);
     loadingProvider.value = '';
+    if (error != null) return toast('Use email for now', error);
     AppRoutes.closeAuth();
     toast('Welcome', _account.user.value?.name ?? '');
   }

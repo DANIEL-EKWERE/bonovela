@@ -22,6 +22,8 @@ class AppIcons {
   static const IconData popcorn = PhosphorIconsFill.popcorn;
   static const IconData user = PhosphorIconsRegular.user;
   static const IconData userFill = PhosphorIconsFill.user;
+  static const IconData home = PhosphorIconsRegular.house;
+  static const IconData homeFill = PhosphorIconsFill.house;
 
   // ── Navigation & actions ─────────────────────────────────────────────────
   static const IconData back = PhosphorIconsRegular.caretLeft;

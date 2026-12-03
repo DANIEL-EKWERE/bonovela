@@ -7,6 +7,7 @@ import '../../../core/data/geo_data.dart';
 import '../../../core/models/author_models.dart';
 import '../../../core/models/contract_application.dart';
 import '../../../core/services/author_service.dart';
+import '../../../widgets/integrity_sheet.dart';
 import '../../../widgets/ui_kit.dart';
 
 /// Apply for Contract: 1 personal & ID · 2 address & contact · 3 contract &
@@ -31,13 +32,40 @@ class ContractApplicationController extends GetxController {
   final RxList<(String, String)> editors = <(String, String)>[].obs;
   final RxBool editorsLoading = true.obs;
 
+  /// A returning author's saved details (shown read-only), or null.
+  final Rxn<Map> savedInfo = Rxn<Map>();
+
+  /// Returning authors go straight to the book step (shown as 1 of 2).
+  int get firstStep => app.saved ? 3 : 1;
+  int get totalSteps => app.saved ? 2 : 4;
+  int get shownStep => step.value - firstStep + 1;
+
   @override
   void onInit() {
     super.onInit();
     story = _author.story(Get.arguments as String)!;
     _author
-        .editorsFor(story)
-        .then(editors.assignAll)
+        .applicationProfile(story)
+        .then((p) {
+          final saved = p['saved'];
+          if (saved is Map) {
+            savedInfo.value = saved;
+            app.saved = true;
+            step.value = 3;
+          }
+          final editor = p['editor'];
+          if (editor is Map) {
+            app
+              ..fixedEditor = true
+              ..editorId = editor['id'].toString();
+            editors.assignAll([(editor['id'].toString(), editor['name'].toString())]);
+          } else {
+            editors.assignAll([
+              for (final e in (p['editors'] as List? ?? [])) (e['id'].toString(), e['name'].toString()),
+            ]);
+          }
+          version.value++;
+        })
         .catchError((_) {
           toast("Couldn't load editors", 'Check your connection and try again.');
         })
@@ -92,7 +120,7 @@ class ContractApplicationController extends GetxController {
     if (_check(step.value)) step.value++;
   }
 
-  void back() => step.value > 1 ? step.value-- : Get.back();
+  void back() => step.value > firstStep ? step.value-- : Get.back();
 
   void edit(int s) {
     errors.clear();
@@ -100,7 +128,7 @@ class ContractApplicationController extends GetxController {
   }
 
   Future<void> submit() async {
-    for (var s = 1; s <= 3; s++) {
+    for (var s = firstStep; s <= 3; s++) {
       if (!_check(s)) return edit(s);
     }
     if (!confirmed.value) return toast('Tick the box to confirm your information is correct.');
@@ -110,10 +138,19 @@ class ContractApplicationController extends GetxController {
       Get.back();
       toast('Application submitted', 'Status: Pending review. Editors usually reply within 30 business days.');
     } on ApiException catch (e) {
+      if (e.code == 'originality' && e.data['originality'] is Map) {
+        final scan = e.data['originality'] as Map;
+        Get.back();
+        return showIntegritySheet(
+          title: 'Originality screening not passed',
+          intro: e.message,
+          rows: scan['rows'] as List? ?? const [],
+        );
+      }
       // The server checks everything again; show its answer on the right step.
       if (e.fields.isNotEmpty) {
         errors.assignAll({for (final f in e.fields.entries) f.key: f.value.first});
-        step.value = e.fields.keys.map(ContractApplication.stepOf).reduce((a, b) => a < b ? a : b).clamp(1, 4);
+        step.value = e.fields.keys.map(ContractApplication.stepOf).reduce((a, b) => a < b ? a : b).clamp(firstStep, 4);
       }
       toast("Couldn't submit yet", e.message);
     } catch (_) {

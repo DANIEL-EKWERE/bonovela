@@ -30,7 +30,7 @@ class SettingsController extends GetxController {
       textCancel: 'Cancel',
       textConfirm: 'Log out',
       confirmTextColor: Colors.white,
-      buttonColor: const Color(0xFFEC2A82),
+      buttonColor: const Color(0xFF903FD7),
       cancelTextColor: const Color(0xFF6E6A75),
       onConfirm: () {
         _account.logout();

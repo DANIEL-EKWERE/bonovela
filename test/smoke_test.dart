@@ -185,7 +185,9 @@ void main() {
 
     Get.toNamed(AppRoutes.authorCenter);
     await _settle(tester);
-    for (final label in ['Benefits', 'Calendar', 'Comments', 'Income', 'Stories']) {
+    expect(find.text('My profile'), findsOneWidget);
+    expect(find.text('New Story'), findsOneWidget);
+    for (final label in ['Writer Benefits', 'Comment', 'Income', 'Story']) {
       await tester.tap(find.text(label).last);
       await _settle(tester);
       expect(tester.takeException(), isNull, reason: 'author tab $label');
@@ -196,6 +198,8 @@ void main() {
       AppRoutes.chapterEditor: {'storyId': story.id, 'chapterId': ch.id},
       AppRoutes.authorStatistics: story.id,
       AppRoutes.contractApplication: story.id,
+      AppRoutes.authorCalendar: null,
+      AppRoutes.authorHome: null,
     }.entries) {
       Get.toNamed(route.split('?').first, arguments: args);
       await _settle(tester);

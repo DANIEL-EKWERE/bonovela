@@ -33,7 +33,8 @@ class EditProfileController extends GetxController {
   void uploadPicture() => toast('Photo upload', 'Picking a photo will be added with the media picker.');
 
   void save() {
-    if (name.text.trim().isEmpty) return toast('Name can\'t be empty');
+    if (!user.isAuthor && name.text.trim().isEmpty) return toast('Name can\'t be empty');
+    if (user.isAuthor && penName.text.trim().isEmpty) return toast('Pen name can\'t be empty');
     _account.updateProfile(name: name.text.trim(), penName: penName.text.trim(), about: about.text.trim());
     Get.back();
     toast('Profile saved');

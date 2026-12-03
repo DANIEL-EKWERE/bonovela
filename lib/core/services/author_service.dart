@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../config/local_storage.dart';
+import '../../widgets/integrity_sheet.dart';
 import '../../widgets/ui_kit.dart';
 import '../api/api_client.dart';
 import '../constants/app_constants.dart';
@@ -213,6 +214,8 @@ class AuthorService extends GetxService {
       ..canDelete = j['can_delete'] != false
       ..lockReason = j['lock_reason']?.toString() ?? ''
       ..views = (j['views'] as num?)?.toInt() ?? 0
+      ..subscribers = (j['subscribers'] as num?)?.toInt() ?? 0
+      ..lockedChapters = (j['locked_chapters'] as num?)?.toInt() ?? 0
       ..updatedAt = DateTime.tryParse(j['updated_at']?.toString() ?? '') ?? s.updatedAt;
   }
 
@@ -232,6 +235,12 @@ class AuthorService extends GetxService {
       ..status = _status(j['status']?.toString())
       ..publishedAt = DateTime.tryParse(j['published_at']?.toString() ?? '')
       ..updatedAt = DateTime.tryParse(j['updated_at']?.toString() ?? '') ?? c.updatedAt;
+    final edit = j['edit'] is Map ? j['edit'] as Map : const {};
+    c
+      ..editStatus = edit['status']?.toString() ?? ''
+      ..editTitle = edit['title']?.toString() ?? ''
+      ..editContent = edit['content']?.toString() ?? ''
+      ..editNote = edit['note']?.toString() ?? '';
   }
 
   // ── Push to the server ─────────────────────────────────────────────────────
@@ -255,12 +264,20 @@ class AuthorService extends GetxService {
         ? await api.post('author/stories/', body) as Map
         : await api.patch('author/stories/${s.remoteId}/', body) as Map;
     s.remoteId = row['id'].toString();
+    var review = row['pending_review'] == true;
     if (s.coverPath.isNotEmpty && s.coverPath != s.uploadedCover && File(s.coverPath).existsSync()) {
       final withCover = await api.upload('author/stories/${s.remoteId}/', {}, {'cover': s.coverPath}, method: 'PATCH');
       s.uploadedCover = s.coverPath;
+      review = review || (withCover as Map)['pending_review'] == true;
       _storyFromApi(s, withCover as Map);
     } else {
       _storyFromApi(s, row);
+    }
+    if (review) {
+      // Signed book: the change waits for the Senior Editor; the book keeps
+      // its current details until then.
+      if (s.signed) s.coverPath = '';
+      toast('Sent for review', 'Your changes appear once your Senior Editor approves them.');
     }
     stories.refresh();
     _save();
@@ -279,9 +296,16 @@ class AuthorService extends GetxService {
     if (then != null) {
       try {
         _chapterFromApi(c, await api.post('$base${c.remoteId}/$then/') as Map);
-      } on ApiException {
+      } on ApiException catch (e) {
         c.status = ChapterStatus.draft; // the server said no; show it as a draft
-        rethrow;
+        if (e.code != 'duplicate' || e.data['duplicate'] is! Map) rethrow;
+        // Duplicate Content Detector: show what repeats and how to fix it.
+        final report = e.data['duplicate'] as Map;
+        showIntegritySheet(
+          title: 'Chapter ${c.number} was not published',
+          intro: report['message']?.toString() ?? e.message,
+          rows: [report],
+        );
       } finally {
         chapters.refresh();
         _save();
@@ -353,18 +377,39 @@ class AuthorService extends GetxService {
   /// Signed book, published chapter: edits go to the editor for approval.
   bool editNeedsReview(AuthorChapter c) => (story(c.storyId)?.signed ?? false) && c.status == ChapterStatus.published;
 
-  /// Sends an edit of a signed book's published chapter for review; the live
-  /// text stays until the editor approves (it syncs back then).
-  void submitChapterEdit(AuthorChapter c, String title, String content, String note) {
+  /// An edit of a signed book's published chapter. The live text stays.
+  /// [send] false keeps it as an unsent draft (Save & Exit); true sends it to
+  /// the editor (Release). Nothing is sent when the text didn't change.
+  /// Returns false when there was nothing to save.
+  bool submitChapterEdit(AuthorChapter c, String title, String content, String note, {bool send = false}) {
     final s = story(c.storyId);
-    if (s == null || s.remoteId.isEmpty || c.remoteId.isEmpty) return;
-    _remote(
-      (api) => api.patch('author/stories/${s.remoteId}/chapters/${c.remoteId}/', {
+    if (s == null || s.remoteId.isEmpty || c.remoteId.isEmpty) return false;
+    final base = c.editStatus.isEmpty
+        ? (c.title, c.content.trim(), c.note)
+        : (c.editTitle, c.editContent.trim(), c.editNote);
+    final changed = (title, content.trim(), note) != base;
+    final liveSame = (title, content.trim(), note) == (c.title, c.content.trim(), c.note);
+    if (!changed && !send) return false;
+    if (liveSame && c.editStatus.isEmpty) return false;
+    c
+      ..editStatus = liveSame ? '' : (send ? 'pending' : 'draft')
+      ..editTitle = title
+      ..editContent = content
+      ..editNote = note;
+    chapters.refresh();
+    _save();
+    _remote((api) async {
+      final row = await api.patch('author/stories/${s.remoteId}/chapters/${c.remoteId}/', {
         'title': title,
         'content': content,
         'note': note,
-      }),
-    );
+        if (send) 'submit_for_review': true,
+      });
+      if (row is Map) _chapterFromApi(c, row);
+      chapters.refresh();
+      _save();
+    });
+    return true;
   }
 
   // ── Chapters ───────────────────────────────────────────────────────────────
@@ -434,6 +479,30 @@ class AuthorService extends GetxService {
   bool canApplyForContract(AuthorStory s) =>
       !s.signed && s.mayApply && s.isInfoComplete && totalWords(s.id) >= AppConstants.contractMinWords;
 
+  /// Originality Scanner (must pass before a contract application).
+  /// {passed, rows: [...]}; always passes offline.
+  Future<Map> originality(AuthorStory s) async {
+    if (!_online || s.remoteId.isEmpty) return const {'passed': true, 'rows': []};
+    await _queue;
+    return await _api!.get('author/stories/${s.remoteId}/originality/') as Map;
+  }
+
+  /// A returning author's saved details and permanent editor:
+  /// {saved: {...}|null, editor: {id, name}|null, editors: [...]}.
+  Future<Map> applicationProfile(AuthorStory s) async {
+    if (!_online || s.remoteId.isEmpty) {
+      return {
+        'saved': null,
+        'editor': null,
+        'editors': [
+          for (final (id, name, shorts) in AuthorData.editors)
+            if (shorts == s.isShort) {'id': id, 'name': name},
+        ],
+      };
+    }
+    return await _api!.get('author/stories/${s.remoteId}/application-profile/') as Map;
+  }
+
   /// Editors an author can choose, (id, name): the desk that matches the book.
   Future<List<(String, String)>> editorsFor(AuthorStory s) async {
     if (!_online || s.remoteId.isEmpty) {
@@ -457,8 +526,8 @@ class AuthorService extends GetxService {
         throw const ApiException(0, "This book hasn't reached Bonovela yet. Check your connection and try again.");
       }
       final row = await _api!.upload('author/stories/${s.remoteId}/application/', app.toFields(), {
-        'id_front': app.idFrontPath,
-        'id_back': app.idBackPath,
+        if (!app.saved) 'id_front': app.idFrontPath,
+        if (!app.saved) 'id_back': app.idBackPath,
       });
       s.applicationStatus = (row as Map)['status']?.toString() ?? 'pending';
     }

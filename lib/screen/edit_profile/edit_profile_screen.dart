@@ -46,11 +46,13 @@ class EditProfileScreen extends GetView<EditProfileController> {
               ],
             ),
           ),
-          label('Name'),
-          TextField(
-            controller: controller.name,
-            decoration: const InputDecoration(hintText: 'Your name'),
-          ),
+          if (!controller.user.isAuthor) ...[
+            label('Name'),
+            TextField(
+              controller: controller.name,
+              decoration: const InputDecoration(hintText: 'Your name'),
+            ),
+          ],
           label('Pen name'),
           TextField(
             controller: controller.penName,
@@ -61,7 +63,21 @@ class EditProfileScreen extends GetView<EditProfileController> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24)),
-            child: Text(controller.user.email, style: const TextStyle(color: AppColors.textSecondary)),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(controller.user.email, style: const TextStyle(color: AppColors.textSecondary)),
+                ),
+                const Icon(AppIcons.lock, size: 16, color: AppColors.textHint),
+              ],
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+              "The email you registered with can't be changed.",
+              style: TextStyle(fontSize: 12, color: AppColors.textHint),
+            ),
           ),
           label('Reader ID'),
           SelectableText(
@@ -70,7 +86,21 @@ class EditProfileScreen extends GetView<EditProfileController> {
           ),
           if (controller.user.authorId.isNotEmpty) ...[
             label('Author ID'),
-            SelectableText(controller.user.authorId, style: const TextStyle(color: AppColors.textSecondary)),
+            Row(
+              children: [
+                Expanded(
+                  child: SelectableText(
+                    controller.user.authorId,
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
+                ),
+                const Icon(AppIcons.lock, size: 16, color: AppColors.textHint),
+              ],
+            ),
+            const Text(
+              "Your unique Author ID. It can't be changed.",
+              style: TextStyle(fontSize: 12, color: AppColors.textHint),
+            ),
           ],
           label('About yourself'),
           TextField(

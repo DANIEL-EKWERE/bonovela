@@ -43,13 +43,13 @@ class ContractApplicationScreen extends GetView<ContractApplicationController> {
             children: [
               Row(
                 children: [
-                  for (var i = 1; i <= 4; i++)
+                  for (var i = 1; i <= controller.totalSteps; i++)
                     Expanded(
                       child: Container(
                         height: 4,
                         margin: const EdgeInsets.symmetric(horizontal: 3),
                         decoration: BoxDecoration(
-                          color: i <= step ? AppColors.primary : AppColors.divider,
+                          color: i <= controller.shownStep ? AppColors.primary : AppColors.divider,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
@@ -59,7 +59,7 @@ class ContractApplicationScreen extends GetView<ContractApplicationController> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 10, 4, 12),
                 child: Text(
-                  'Step $step of 4 · ${_titles[step - 1]}',
+                  'Step ${controller.shownStep} of ${controller.totalSteps} · ${_titles[step - 1]}',
                   style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
                 ),
               ),
@@ -83,7 +83,7 @@ class ContractApplicationScreen extends GetView<ContractApplicationController> {
                     side: const BorderSide(color: AppColors.primary),
                     shape: const StadiumBorder(),
                   ),
-                  child: Text(step == 1 ? 'Cancel' : 'Back'),
+                  child: Text(step == controller.firstStep ? 'Cancel' : 'Back'),
                 ),
               ),
               const SizedBox(width: 14),
@@ -548,8 +548,66 @@ class _Book extends GetView<ContractApplicationController> {
             ],
           ),
           const SizedBox(height: 20),
+          const _Heading('Previous Publishing Contract'),
+          const Text('Has this book been signed on another platform?', style: TextStyle(fontWeight: FontWeight.w600)),
+          const Text(
+            'Please indicate whether this book has previously been signed or contracted elsewhere.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
+          Row(
+            children: [
+              for (final (value, label) in const [('yes', 'Yes'), ('no', 'No')])
+                Padding(
+                  padding: const EdgeInsets.only(right: 18),
+                  child: InkWell(
+                    onTap: () {
+                      controller.setField((a) => a.signedElsewhere = value);
+                      controller.errors.remove('signed_elsewhere');
+                    },
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          value: a.signedElsewhere == value,
+                          activeColor: AppColors.primary,
+                          onChanged: (_) {
+                            controller.setField((a) => a.signedElsewhere = value);
+                            controller.errors.remove('signed_elsewhere');
+                          },
+                        ),
+                        Text(label),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (controller.errors['signed_elsewhere'] != null)
+            Text(controller.errors['signed_elsewhere']!, style: const TextStyle(color: AppColors.error, fontSize: 12)),
+          if (a.signedElsewhere == 'yes')
+            _Field(
+              'previous_book_link',
+              'Please provide the link to your book on the other publishing platform.',
+              a.previousBookLink,
+              (v) => a.previousBookLink = v,
+              hint: "Note: This information is required to help Bonovela verify the book's previous publishing status.",
+            ),
+          const SizedBox(height: 20),
           if (controller.editorsLoading.value)
             const Padding(padding: EdgeInsets.all(12), child: Text('Loading editors…'))
+          else if (controller.app.fixedEditor)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _Heading('Your Editor'),
+                Text(controller.editorName, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                const SizedBox(height: 4),
+                const Text(
+                  'Assigned with your first application. Every book you apply with goes to this editor.',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 14),
+              ],
+            )
           else if (controller.editors.isEmpty)
             Text(
               'No $desk editors are available right now. Please try again later.',
@@ -640,35 +698,75 @@ class _Review extends GetView<ContractApplicationController> {
             style: TextStyle(color: AppColors.textSecondary),
           ),
         ),
-        section('Personal Information', 1, [
-          ('First Name', a.firstName),
-          ('Middle Name', a.middleName),
-          ('Surname', a.surname),
-        ]),
-        section(
-          'Government ID – Front and Back',
-          1,
-          [],
-          extra: Row(children: [photo(a.idFrontPath), const SizedBox(width: 8), photo(a.idBackPath)]),
-        ),
-        section('Social Media Links', 1, [('Facebook', a.facebookUrl), ('Instagram', a.instagramUrl)]),
-        section('Residential Address', 2, [
-          ('House Address', a.houseAddress),
-          ('Street Name', a.streetName),
-          ('House Number', a.houseNumber),
-          ('Country', country?.name ?? ''),
-          if (country?.states.isNotEmpty ?? false) ('State', controller.stateName),
-        ]),
-        section('Contact Information', 2, [('Phone Number', '${a.phoneDial} ${a.phoneNumber}')]),
-        if (a.isMinor)
-          section('Parent/Guardian Information', 2, [
-            ('Full Name', a.guardianName),
-            ('Phone', a.guardianPhone),
-            ('Email', a.guardianEmail),
-            ('Address', a.guardianAddress),
-            ('Relationship', a.guardianRelationship),
+        if (controller.savedInfo.value case final info?)
+          WhiteCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Your author information', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                const Text(
+                  'Saved with your first application and used for every book.',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+                for (final (k, v) in [
+                  (
+                    'Name',
+                    [
+                      info['first_name'],
+                      info['middle_name'],
+                      info['surname'],
+                    ].where((p) => '${p ?? ''}'.isNotEmpty).join(' '),
+                  ),
+                  (
+                    'Address',
+                    '${info['house_number'] ?? ''} ${info['street_name'] ?? ''}, ${info['house_address'] ?? ''}',
+                  ),
+                  ('Country', [info['state'], info['country']].where((p) => '${p ?? ''}'.isNotEmpty).join(', ')),
+                  ('Phone', '${info['phone'] ?? ''}'),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text('$k: $v', style: const TextStyle(fontSize: 14)),
+                  ),
+              ],
+            ),
+          )
+        else ...[
+          section('Personal Information', 1, [
+            ('First Name', a.firstName),
+            ('Middle Name', a.middleName),
+            ('Surname', a.surname),
           ]),
-        section('Contract Type', 3, [('Contract', 'Non-Exclusive Contract'), ('Editor', controller.editorName)]),
+          section(
+            'Government ID – Front and Back',
+            1,
+            [],
+            extra: Row(children: [photo(a.idFrontPath), const SizedBox(width: 8), photo(a.idBackPath)]),
+          ),
+          section('Social Media Links', 1, [('Facebook', a.facebookUrl), ('Instagram', a.instagramUrl)]),
+          section('Residential Address', 2, [
+            ('House Address', a.houseAddress),
+            ('Street Name', a.streetName),
+            ('House Number', a.houseNumber),
+            ('Country', country?.name ?? ''),
+            if (country?.states.isNotEmpty ?? false) ('State', controller.stateName),
+          ]),
+          section('Contact Information', 2, [('Phone Number', '${a.phoneDial} ${a.phoneNumber}')]),
+          if (a.isMinor)
+            section('Parent/Guardian Information', 2, [
+              ('Full Name', a.guardianName),
+              ('Phone', a.guardianPhone),
+              ('Email', a.guardianEmail),
+              ('Address', a.guardianAddress),
+              ('Relationship', a.guardianRelationship),
+            ]),
+        ],
+        section('Contract Type', 3, [
+          ('Contract', 'Non-Exclusive Contract'),
+          ('Signed on another platform?', a.signedElsewhere == 'yes' ? 'Yes' : 'No'),
+          if (a.signedElsewhere == 'yes') ('Book Link', a.previousBookLink),
+          ('Editor', controller.editorName),
+        ]),
         section('Character Details', 3, [('', a.characterDetails)]),
         section('Book Outline', 3, [('', a.outline)]),
         Obx(

@@ -25,7 +25,7 @@ class AuthSheet extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppColors.blush, Color(0xFFF7D7F5)],
+            colors: [AppColors.blush, Color(0xFFE8DBF3)],
           ),
         ),
         child: SafeArea(

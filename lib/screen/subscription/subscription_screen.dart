@@ -78,7 +78,7 @@ class _Header extends GetView<SubscriptionController> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2A0A28), AppColors.plum, AppColors.plumLight],
+          colors: [Color(0xFF1B0E26), AppColors.plum, AppColors.plumLight],
         ),
       ),
       child: Row(

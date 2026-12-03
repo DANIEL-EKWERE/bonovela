@@ -52,7 +52,7 @@ class SignInController extends GetxController {
       textCancel: 'Cancel',
       textConfirm: 'Send link',
       confirmTextColor: Colors.white,
-      buttonColor: const Color(0xFFEC2A82),
+      buttonColor: const Color(0xFF903FD7),
       cancelTextColor: const Color(0xFF6E6A75),
       onConfirm: () async {
         Get.back();

@@ -9,7 +9,8 @@ import '../../../widgets/ui_kit.dart';
 class AuthorCenterController extends GetxController {
   final _account = Get.find<AccountService>();
 
-  /// 0 Stories · 1 Discover · 2 Calendar · 3 Comments · 4 Income
+  /// 0 Story · 1 Writer Benefits · 2 Comment · 3 Income. My profile (with
+  /// Update Calendar and Withdrawal History) opens from Story.
   final RxInt tab = 0.obs;
 
   Rxn<UserModel> get user => _account.user;

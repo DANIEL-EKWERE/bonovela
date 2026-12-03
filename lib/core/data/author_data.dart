@@ -235,11 +235,11 @@ class AuthorData {
   /// Income cards in order; Available to withdraw and Withdrawal history
   /// follow them on the Income screen.
   static const incomeTypes = [
-    ('Profit Share', 0xFFFFC23D, 0xFFFF8A1F),
-    ('Completion Bonus', 0xFFFFC23D, 0xFFFF8A1F),
-    ('One-time Payment', 0xFFFFC23D, 0xFFFF8A1F),
-    ('Reward Share', 0xFFFFC23D, 0xFFFF8A1F),
-    ('Carry over', 0xFFFFC23D, 0xFFFF8A1F),
+    ('Profit Share', 0xFFB07FE8, 0xFF7C3FD0),
+    ('Completion Bonus', 0xFFB07FE8, 0xFF7C3FD0),
+    ('One-time Payment', 0xFFB07FE8, 0xFF7C3FD0),
+    ('Reward Share', 0xFFB07FE8, 0xFF7C3FD0),
+    ('Carry over', 0xFFB07FE8, 0xFF7C3FD0),
   ];
 }
 

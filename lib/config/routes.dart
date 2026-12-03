@@ -23,7 +23,10 @@ import '../screen/auth/auth_screen.dart';
 import '../screen/auth/bindings/auth_binding.dart';
 import '../screen/auth_email/auth_email_screen.dart';
 import '../screen/auth_email/bindings/auth_email_binding.dart';
+import '../screen/author_calendar/author_calendar_screen.dart';
+import '../screen/author_calendar/bindings/author_calendar_binding.dart';
 import '../screen/author_center/author_center_screen.dart';
+import '../screen/author_center/author_home_screen.dart';
 import '../screen/author_center/bindings/author_center_binding.dart';
 import '../screen/author_profile/author_profile_screen.dart';
 import '../screen/author_profile/bindings/author_profile_binding.dart';
@@ -143,6 +146,8 @@ class AppRoutes {
   static const incomeDetail = '/income_detail';
   static const chapterEditor = '/chapter_editor'; // arguments: {'storyId': String, 'chapterId': String?}
   static const authorStatistics = '/author_statistics'; // arguments: story id
+  static const authorCalendar = '/author_calendar';
+  static const authorHome = '/author_home'; // My profile
   static const exchange = '/exchange';
   static const vouchers = '/vouchers';
 
@@ -210,6 +215,8 @@ class AppRoutes {
       binding: AuthorCenterBinding(),
       middlewares: [AuthMiddleware()],
     ),
+    GetPage(name: authorCalendar, page: () => const AuthorCalendarScreen(), binding: AuthorCalendarBinding()),
+    GetPage(name: authorHome, page: () => const AuthorHomeScreen()),
     GetPage(name: storyForm, page: () => const StoryFormScreen(), binding: StoryFormBinding()),
     GetPage(name: openAd, page: () => const OpenAdScreen(), transition: Transition.fadeIn),
     GetPage(name: storyChapters, page: () => const StoryChaptersScreen(), binding: StoryChaptersBinding()),

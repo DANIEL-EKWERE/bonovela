@@ -92,6 +92,18 @@ class _ChapterList extends GetView<StoryChaptersController> {
                           style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
                         ),
                         Text(Fmt.date(c.updatedAt), style: const TextStyle(fontSize: 12, color: AppColors.textHint)),
+                        if (c.editStatus.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              c.editStatus == 'pending' ? 'Edit in review' : 'Edit not sent · press Release to send',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: c.editStatus == 'pending' ? AppColors.gold : AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),

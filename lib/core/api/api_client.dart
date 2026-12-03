@@ -12,7 +12,10 @@ class ApiException implements Exception {
   /// Field errors from a form/serializer: {field: [messages]}.
   final Map<String, List<String>> fields;
 
-  const ApiException(this.status, this.message, {this.code, this.fields = const {}});
+  /// The whole error body (e.g. the Content Integrity report).
+  final Map data;
+
+  const ApiException(this.status, this.message, {this.code, this.fields = const {}, this.data = const {}});
 
   @override
   String toString() => message;
@@ -127,6 +130,7 @@ class ApiClient {
       detail ?? (fields.isNotEmpty ? fields.values.first.first : 'Something went wrong (${r.statusCode}).'),
       code: body is Map ? body['code']?.toString() : null,
       fields: fields,
+      data: body is Map ? body : const {},
     );
   }
 

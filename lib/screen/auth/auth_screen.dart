@@ -18,7 +18,7 @@ class AuthScreen extends GetView<AuthController> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFFF7F4), Color(0xFFFFF0F6), Color(0xFFF6E9FF)],
+            colors: [Color(0xFFFFF7F4), Color(0xFFF8F2FD), Color(0xFFF6E9FF)],
           ),
         ),
         child: SafeArea(

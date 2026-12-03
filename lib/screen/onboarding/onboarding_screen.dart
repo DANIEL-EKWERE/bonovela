@@ -16,7 +16,7 @@ class OnboardingScreen extends GetView<OnboardingController> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFFF4F8), Color(0xFFF6E9FF), Color(0xFFFFEAF2)],
+            colors: [Color(0xFFFAF5FE), Color(0xFFF6E9FF), Color(0xFFF5ECFD)],
           ),
         ),
         child: SafeArea(

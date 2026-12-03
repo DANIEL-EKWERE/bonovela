@@ -6,6 +6,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/models/author_models.dart';
 import '../../../core/services/author_service.dart';
 import '../../../widgets/common.dart';
+import '../../../widgets/integrity_sheet.dart';
 import '../../../widgets/ui_kit.dart';
 
 class AuthorStoriesController extends GetxController {
@@ -14,6 +15,13 @@ class AuthorStoriesController extends GetxController {
   final RxBool tipsExpanded = false.obs;
 
   RxList<AuthorStory> get stories => _author.stories;
+
+  /// The book shown under the cover row (the first one until another is tapped).
+  final RxString selectedId = ''.obs;
+  AuthorStory? get selected => stories.firstWhereOrNull((s) => s.id == selectedId.value) ?? stories.firstOrNull;
+  void select(AuthorStory s) => selectedId.value = s.id;
+
+  void openProfile() => Get.toNamed(AppRoutes.authorHome);
 
   int chapterCount(AuthorStory s) => _author.published(s.id).length;
   int words(AuthorStory s) => _author.totalWords(s.id);
@@ -180,7 +188,25 @@ class AuthorStoriesController extends GetxController {
     return _author.canApplyForContract(s);
   }
 
-  void applyForContract(AuthorStory s) => Get.toNamed(AppRoutes.contractApplication, arguments: s.id);
+  /// The Originality Scanner runs first; a book that fails sees the flagged
+  /// chapters instead of the form.
+  Future<void> applyForContract(AuthorStory s) async {
+    try {
+      final scan = await _author.originality(s);
+      if (scan['passed'] == false) {
+        return showIntegritySheet(
+          title: 'Originality screening not passed',
+          intro:
+              'These chapters match books by other authors on Bonovela. Contract applications stay closed until '
+              'they are corrected and the book passes the screening.',
+          rows: scan['rows'] as List? ?? const [],
+        );
+      }
+    } catch (_) {
+      return toast("Couldn't reach Bonovela", 'Check your connection and try again.');
+    }
+    Get.toNamed(AppRoutes.contractApplication, arguments: s.id);
+  }
 
   void deleteStory(AuthorStory s) {
     final error = _author.deleteStory(s.id);

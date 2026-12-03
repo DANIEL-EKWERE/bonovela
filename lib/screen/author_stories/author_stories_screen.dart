@@ -19,16 +19,21 @@ class AuthorStoriesScreen extends GetView<AuthorStoriesController> {
       backgroundColor: AppColors.surface,
       appBar: AppBar(
         leading: IconButton(onPressed: Get.back, icon: const Icon(AppIcons.arrowLeft)),
-        title: const Text('Author Center'),
-        actions: [
-          IconButton(
-            onPressed: controller.newStory,
-            icon: Container(
-              width: 34,
-              height: 34,
-              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.incomeGradient),
-              child: const Icon(Icons.add, color: Colors.white, size: 22),
+        titleSpacing: 0,
+        title: const Row(
+          children: [
+            Icon(AppIcons.book, color: AppColors.plum, size: 22),
+            SizedBox(width: 8),
+            Text(
+              'Stories',
+              style: TextStyle(color: AppColors.plum, fontWeight: FontWeight.w700),
             ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: controller.openProfile,
+            child: const Text('My profile', style: TextStyle(color: AppColors.primary, fontSize: 15)),
           ),
         ],
       ),
@@ -56,10 +61,18 @@ class AuthorStoriesScreen extends GetView<AuthorStoriesController> {
               }
               return RefreshIndicator(
                 onRefresh: controller.refreshStories,
-                child: ListView.separated(
-                  itemCount: stories.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (_, i) => _StoryCard(story: stories[i]),
+                child: ListView(
+                  children: [
+                    _CoverStrip(stories: stories),
+                    if (controller.selected case final story?)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: _StoryCard(story: story),
+                        ),
+                      ),
+                  ],
                 ),
               );
             }),
@@ -68,6 +81,84 @@ class AuthorStoriesScreen extends GetView<AuthorStoriesController> {
       ),
     );
   }
+}
+
+/// Swipeable row of the author's covers (tap to show one), ending in New Story.
+class _CoverStrip extends GetView<AuthorStoriesController> {
+  final List<AuthorStory> stories;
+
+  const _CoverStrip({required this.stories});
+
+  @override
+  Widget build(BuildContext context) {
+    final sel = controller.selected?.id;
+    return SizedBox(
+      height: 146,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        children: [
+          for (final s in stories)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: GestureDetector(
+                onTap: () => controller.select(s),
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: s.id == sel ? AppColors.primaryLight : Colors.transparent, width: 2.5),
+                  ),
+                  child: AuthorCover(story: s, width: 78),
+                ),
+              ),
+            ),
+          GestureDetector(
+            onTap: controller.newStory,
+            child: Container(
+              width: 82,
+              decoration: BoxDecoration(gradient: AppColors.buttonGradient, borderRadius: BorderRadius.circular(10)),
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.add, color: Colors.white, size: 28),
+                  SizedBox(height: 4),
+                  Text(
+                    'New Story',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One label/value pair in the selected book's details (two per row).
+class _Fact extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color? color;
+
+  const _Fact(this.label, this.value, {this.color});
+
+  @override
+  Widget build(BuildContext context) => FractionallySizedBox(
+    widthFactor: 0.5,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+        Text(
+          value,
+          style: TextStyle(fontWeight: FontWeight.w600, color: color ?? AppColors.textPrimary),
+        ),
+      ],
+    ),
+  );
 }
 
 class _Tips extends GetView<AuthorStoriesController> {
@@ -138,65 +229,93 @@ class _StoryCard extends GetView<AuthorStoriesController> {
               ),
             ],
           ),
-          GestureDetector(
-            onTap: () => controller.openChapters(story),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AuthorCover(story: story, width: 72),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        story.displayTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GestureDetector(
+                onTap: () => controller.openChapters(story),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    AuthorCover(story: story, width: 104),
+                    if (story.signed)
+                      Positioned(
+                        top: 10,
+                        right: -6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            'Signed',
+                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                          ),
+                        ),
                       ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      story.displayTitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.plum),
+                    ),
+                    if (!story.signed) ...[
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 6,
                         children: [
-                          _Chip(story.completed ? 'Completed' : 'Ongoing', AppColors.primary),
-                          if (story.signed)
-                            _Chip('Signed', AppColors.success)
-                          else if (story.applicationStatus == 'rejected')
+                          if (story.applicationStatus == 'rejected')
                             _Chip('Rejected', AppColors.error)
                           else if (const {'contract_sent', 'author_signed'}.contains(story.applicationStatus))
                             _Chip('Contract Approved', AppColors.success)
+                          else if (const {'pending', 'se_approved', 'revision'}.contains(story.applicationStatus))
+                            _Chip(story.applicationLabel, AppColors.gold)
                           else
                             _Chip('Unsigned', AppColors.textSecondary),
-                          if (const {'pending', 'se_approved', 'revision'}.contains(story.applicationStatus) &&
-                              !story.signed)
-                            _Chip(story.applicationLabel, AppColors.gold),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      Obx(
-                        () => Wrap(
-                          spacing: 18,
-                          runSpacing: 6,
-                          children: [
-                            _Stat(AppIcons.heartFill, '${controller.likes(story)}'),
-                            _Stat(AppIcons.eye, Fmt.compact(controller.views(story))),
-                            _Stat(AppIcons.textSettings, Fmt.compact(controller.words(story))),
-                            _Stat(AppIcons.libraryAdded, '${controller.chapterCount(story)}'),
-                          ],
-                        ),
-                      ),
                     ],
-                  ),
+                    const SizedBox(height: 8),
+                    Obx(
+                      () => Wrap(
+                        runSpacing: 8,
+                        children: [
+                          _Fact('Subscribers', Fmt.compact(story.subscribers)),
+                          _Fact('Views', Fmt.compact(controller.views(story))),
+                          _Fact('Words', Fmt.compact(controller.words(story))),
+                          _Fact('Status', story.completed ? 'Completed' : 'Ongoing'),
+                          _Fact(
+                            'Lock',
+                            story.lockedChapters > 0 ? 'Locked: ${story.lockedChapters}' : 'Free',
+                            color: story.lockedChapters > 0 ? AppColors.success : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
           const SizedBox(height: 14),
           if (complete)
             Obx(
-              () => Row(
+              () => Column(
                 children: [
+                  GradientButton(label: '✎  New Chapter', onTap: () => controller.addChapter(story)),
+                  TextButton(
+                    onPressed: () => controller.openChapters(story),
+                    child: const Text('Manage story & chapters ›', style: TextStyle(fontSize: 15)),
+                  ),
                   // Appears once the book reaches the contract word count
                   // (a rejected book shows its own button in the panel below).
                   if (controller.canApply(story) && story.applicationStatus != 'rejected')
@@ -210,21 +329,12 @@ class _StoryCard extends GetView<AuthorStoriesController> {
                       child: const Text('Review & sign contract ›'),
                     )
                   else if (!story.signed && story.mayApply && story.applicationStatus != 'rejected')
-                    Expanded(
-                      child: Text(
-                        'Apply for Contract at ${AppConstants.contractMinWords} published words '
-                        '(${controller.words(story)} so far).',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textHint),
-                      ),
+                    Text(
+                      'Apply for Contract at ${AppConstants.contractMinWords} published words '
+                      '(${controller.words(story)} so far).',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12, color: AppColors.textHint),
                     ),
-                  const Spacer(),
-                  GradientButton(
-                    label: 'Add new chapter',
-                    height: 36,
-                    fontSize: 13,
-                    gradient: AppColors.incomeGradient,
-                    onTap: () => controller.addChapter(story),
-                  ),
                 ],
               ),
             )
@@ -327,25 +437,6 @@ class _Chip extends StatelessWidget {
   );
 }
 
-class _Stat extends StatelessWidget {
-  final IconData icon;
-  final String value;
-
-  const _Stat(this.icon, this.value);
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(icon, size: 15, color: AppColors.textHint),
-      const SizedBox(width: 4),
-      Text(value, style: const TextStyle(fontSize: 13)),
-    ],
-  );
-}
-
-/// "Applied:", "Application Closed:" (with the reason and Apply for contract
-/// after 24 hours) or "Contract Sent to Your email".
 class _ApplicationPanel extends GetView<AuthorStoriesController> {
   final AuthorStory story;
 
@@ -355,7 +446,7 @@ class _ApplicationPanel extends GetView<AuthorStoriesController> {
   Widget build(BuildContext context) {
     final rejected = story.applicationStatus == 'rejected';
     final sent = const {'contract_sent', 'author_signed'}.contains(story.applicationStatus);
-    final color = rejected ? const Color(0xFFB85C00) : (sent ? const Color(0xFF1E8449) : AppColors.textPrimary);
+    final color = rejected ? const Color(0xFF6B3FA0) : (sent ? const Color(0xFF1E8449) : AppColors.textPrimary);
     final wait = story.reapplyAt?.difference(DateTime.now());
     return Container(
       width: double.infinity,
@@ -363,7 +454,7 @@ class _ApplicationPanel extends GetView<AuthorStoriesController> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: rejected ? AppColors.incomeTint : (sent ? const Color(0xFFEAF8EF) : AppColors.surface),
-        border: rejected ? Border.all(color: const Color(0xFFFFD8A8)) : null,
+        border: rejected ? Border.all(color: const Color(0xFFDCC8F5)) : null,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(

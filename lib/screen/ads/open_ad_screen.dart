@@ -109,7 +109,7 @@ class _ViewMore extends StatelessWidget {
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
-        gradient: const LinearGradient(colors: [Color(0xFFFF3D8B), Color(0xFFFF9A3C)]),
+        gradient: const LinearGradient(colors: [Color(0xFFA352EA), Color(0xFFFF9A3C)]),
       ),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 44, vertical: 12),

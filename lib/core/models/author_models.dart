@@ -67,6 +67,11 @@ class AuthorStory {
   /// Reads, from the server.
   int views;
 
+  /// Readers with the book in their library, and chapters behind
+  /// Pay-to-Read (server).
+  int subscribers;
+  int lockedChapters;
+
   static const applicationLabels = {
     'pending': 'Applied',
     'revision': 'Needs revision',
@@ -117,6 +122,8 @@ class AuthorStory {
     this.coverUrl = '',
     this.uploadedCover = '',
     this.views = 0,
+    this.subscribers = 0,
+    this.lockedChapters = 0,
   }) : tags = tags ?? [];
 
   String get displayTitle => title.isEmpty ? 'Unnamed' : title;
@@ -160,6 +167,8 @@ class AuthorStory {
     'coverUrl': coverUrl,
     'uploadedCover': uploadedCover,
     'views': views,
+    'subscribers': subscribers,
+    'lockedChapters': lockedChapters,
     'completed': completed,
     'signed': signed,
     'createdAt': createdAt.toIso8601String(),
@@ -190,6 +199,8 @@ class AuthorStory {
     coverUrl: j['coverUrl']?.toString() ?? '',
     uploadedCover: j['uploadedCover']?.toString() ?? '',
     views: (j['views'] as num?)?.toInt() ?? 0,
+    subscribers: (j['subscribers'] as num?)?.toInt() ?? 0,
+    lockedChapters: (j['lockedChapters'] as num?)?.toInt() ?? 0,
     completed: j['completed'] == true,
     signed: j['signed'] == true,
     createdAt: DateTime.tryParse(j['createdAt']?.toString() ?? '') ?? DateTime.now(),
@@ -214,6 +225,13 @@ class AuthorChapter {
   /// Server id once synced ('' until then).
   String remoteId;
 
+  /// Signed book, published chapter: a change not live yet. '' none,
+  /// 'draft' saved but not sent, 'pending' waiting for the editor.
+  String editStatus;
+  String editTitle;
+  String editContent;
+  String editNote;
+
   AuthorChapter({
     required this.id,
     required this.storyId,
@@ -226,6 +244,10 @@ class AuthorChapter {
     required this.updatedAt,
     this.publishedAt,
     this.remoteId = '',
+    this.editStatus = '',
+    this.editTitle = '',
+    this.editContent = '',
+    this.editNote = '',
   });
 
   int get words => AuthorStory.wordCount(content);
@@ -256,6 +278,10 @@ class AuthorChapter {
     'updatedAt': updatedAt.toIso8601String(),
     'publishedAt': publishedAt?.toIso8601String(),
     'remoteId': remoteId,
+    'editStatus': editStatus,
+    'editTitle': editTitle,
+    'editContent': editContent,
+    'editNote': editNote,
   };
 
   factory AuthorChapter.fromJson(Map j) => AuthorChapter(
@@ -273,6 +299,10 @@ class AuthorChapter {
     updatedAt: DateTime.tryParse(j['updatedAt']?.toString() ?? '') ?? DateTime.now(),
     publishedAt: DateTime.tryParse(j['publishedAt']?.toString() ?? ''),
     remoteId: j['remoteId']?.toString() ?? '',
+    editStatus: j['editStatus']?.toString() ?? '',
+    editTitle: j['editTitle']?.toString() ?? '',
+    editContent: j['editContent']?.toString() ?? '',
+    editNote: j['editNote']?.toString() ?? '',
   );
 }
 

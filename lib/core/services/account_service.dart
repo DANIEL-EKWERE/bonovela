@@ -346,7 +346,13 @@ class AccountService extends GetxService {
   }
 
   /// Facebook / Google / Apple: no password, the account is created on first use.
-  void socialLogin(String provider) {
+  /// With the Bonovela server connected this returns why it can't be used
+  /// yet: a phone-only account has no Reader ID, so staff couldn't find it.
+  String? socialLogin(String provider) {
+    if (_api != null) {
+      return '$provider sign-in is not connected to Bonovela yet. Continue with email to get your '
+          'Reader ID, so your wallet and purchases can be found and restored.';
+    }
     final key = '${provider.toLowerCase()}.reader@bonovela.app';
     _accounts.putIfAbsent(
       key,
@@ -359,6 +365,7 @@ class AccountService extends GetxService {
       },
     );
     _signInAs(key);
+    return null;
   }
 
   void _signInAs(String key) {

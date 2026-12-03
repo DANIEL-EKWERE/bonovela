@@ -26,7 +26,15 @@ class ContractApplication {
   String guardianRelationship = '';
 
   // Step 3 · contract and book (contract type is always Non-Exclusive)
+  /// Previous Publishing Contract: 'yes' / 'no' ('' until answered).
+  String signedElsewhere = '';
+  String previousBookLink = '';
   String editorId = '';
+
+  /// A returning author: personal details (steps 1–2) and the editor are
+  /// saved from the first application, so only the book is asked for.
+  bool saved = false;
+  bool fixedEditor = false;
   String characterDetails = '';
   String outline = '';
 
@@ -41,6 +49,8 @@ class ContractApplication {
         'facebook_url': 1,
         'instagram_url': 1,
         'chosen_editor': 3,
+        'signed_elsewhere': 3,
+        'previous_book_link': 3,
         'character_details': 3,
         'outline': 3,
         'confirm': 4,
@@ -86,7 +96,11 @@ class ContractApplication {
           if (!_email.hasMatch(guardianEmail.trim())) e['guardian_email'] = 'Enter a valid email address.';
         }
       case 3:
-        need('chosen_editor', editorId, 'Choose an editor.');
+        if (!fixedEditor) need('chosen_editor', editorId, 'Choose an editor.');
+        need('signed_elsewhere', signedElsewhere, 'Tell us whether this book was signed on another platform.');
+        if (signedElsewhere == 'yes' && !_url.hasMatch(previousBookLink.trim())) {
+          e['previous_book_link'] = 'Paste the link to your book on the other platform (https://…).';
+        }
         need('character_details', characterDetails);
         need('outline', outline);
     }
@@ -96,6 +110,16 @@ class ContractApplication {
   /// Form fields for `POST /api/author/stories/<id>/application/` (the ID
   /// photos go as files id_front / id_back).
   Map<String, String> toFields() => {
+    if (!saved) ..._personalFields(),
+    if (!fixedEditor) 'chosen_editor': editorId,
+    'signed_elsewhere': signedElsewhere,
+    if (signedElsewhere == 'yes') 'previous_book_link': previousBookLink.trim(),
+    'character_details': characterDetails.trim(),
+    'outline': outline.trim(),
+    'confirm': 'on',
+  };
+
+  Map<String, String> _personalFields() => {
     'first_name': firstName.trim(),
     'middle_name': middleName.trim(),
     'surname': surname.trim(),
@@ -116,9 +140,5 @@ class ContractApplication {
       'guardian_address': guardianAddress.trim(),
       'guardian_relationship': guardianRelationship.trim(),
     },
-    'chosen_editor': editorId,
-    'character_details': characterDetails.trim(),
-    'outline': outline.trim(),
-    'confirm': 'on',
   };
 }
