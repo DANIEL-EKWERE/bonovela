@@ -18,8 +18,12 @@ extension RankTypeLabel on RankType {
 /// this interface: [ApiBookRepository] reads the backend, [MockBookRepository]
 /// serves built-in sample data when no API_URL is set.
 abstract class BookRepository {
-  /// Sections of a Discover tab ('Discover', 'New' or a genre tab).
+  /// Sections of a Discover tab ('Hot', 'Free', 'New' or a genre tab).
   Future<List<FeedSection>> getDiscoverFeed(String tab);
+
+  /// The next page of a tab's endless list: books, and the offset after them
+  /// (null when the list has ended).
+  Future<(List<BookModel>, int?)> getDiscoverMore(String tab, int offset);
 
   /// Short Stories categories and their curated shelves.
   Future<List<ShortCollection>> getShortCollections();

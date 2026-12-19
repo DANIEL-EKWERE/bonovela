@@ -16,7 +16,8 @@ class CustomBottomNav extends StatelessWidget {
     (AppIcons.library, AppIcons.libraryFill, 'Library'),
     (AppIcons.discover, AppIcons.discoverFill, 'Discover'),
     (AppIcons.short, AppIcons.shortFill, 'Short'),
-    (AppIcons.drama, AppIcons.dramaFill, 'Drama'),
+    // Drama is hidden for now (see MainScreen).
+    // (AppIcons.drama, AppIcons.dramaFill, 'Drama'),
     (AppIcons.user, AppIcons.userFill, 'Profile'),
   ];
 
@@ -42,7 +43,7 @@ class CustomBottomNav extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Badge(
-                          isLabelVisible: i == 4 && profileBadge > 0,
+                          isLabelVisible: i == _items.length - 1 && profileBadge > 0, // Profile is last
                           label: Text(
                             profileBadge > 99 ? '99+' : '$profileBadge',
                             style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w700),

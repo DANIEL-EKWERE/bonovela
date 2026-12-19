@@ -1,12 +1,18 @@
+/// A Short Story Membership plan as the screen shows it.
 class SubscriptionPlan {
   final String id;
   final String name;
+
+  /// Shown price (the store's local price in real builds).
   final String price;
   final String? oldPrice;
   final String period; // shown under the price
   final String billing;
   final int days;
   final String? badge;
+
+  /// Store subscription to buy; null in sample-data builds (no payment).
+  final String? productId;
 
   const SubscriptionPlan({
     required this.id,
@@ -17,34 +23,20 @@ class SubscriptionPlan {
     required this.billing,
     required this.days,
     this.badge,
+    this.productId,
   });
 
-  static const all = [
+  /// Sample-data builds (no API): Bonovela's plans with Nigeria prices.
+  static const demo = [
+    SubscriptionPlan(id: 'day', name: 'Daily', price: '₦2,200', period: '/24 hours', billing: 'Renews daily', days: 1),
+    SubscriptionPlan(id: 'week', name: 'Weekly', price: '₦15,500', period: '/7 days', billing: 'Renews weekly', days: 7),
     SubscriptionPlan(
       id: 'month',
       name: 'Monthly',
-      price: '₦3,500',
-      period: '/month',
-      billing: 'Billed monthly',
+      price: '₦34,500',
+      period: '/30 days',
+      billing: 'Renews monthly',
       days: 30,
-    ),
-    SubscriptionPlan(
-      id: 'week',
-      name: 'Limited-Time Offer',
-      price: '₦480',
-      oldPrice: '₦1,600',
-      period: '/week',
-      billing: '₦480 for 7 days, then ₦1,600/week',
-      days: 7,
-      badge: '70% OFF',
-    ),
-    SubscriptionPlan(
-      id: 'year',
-      name: 'Yearly',
-      price: '₦35,200',
-      period: '/year',
-      billing: 'Billed yearly',
-      days: 365,
     ),
   ];
 }

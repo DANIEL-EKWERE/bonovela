@@ -94,16 +94,35 @@ class _TabFeed extends GetView<DiscoverController> {
         );
       }
       if (sections == null) return const LoadingView();
+      final more = sections.isNotEmpty && sections.last.endless && sections.last.nextOffset != null;
       return RefreshIndicator(
         color: AppColors.primary,
         onRefresh: () => controller.refreshTab(tab),
-        child: ListView(
-          padding: const EdgeInsets.only(top: 4, bottom: 16),
-          children: [
-            if (tab == 'Discover') const BannerCarousel(placement: AdsService.discover),
-            if (tab == 'Free') const BannerCarousel(placement: AdsService.freeTab),
-            for (final s in sections) FeedSectionView(section: s),
-          ],
+        // The last section is an endless list: near the bottom, load more.
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            if (more && n.metrics.extentAfter < 800) controller.loadMore(tab);
+            return false;
+          },
+          child: ListView(
+            padding: const EdgeInsets.only(top: 4, bottom: 16),
+            children: [
+              if (tab == 'Hot') const BannerCarousel(placement: AdsService.discover),
+              if (tab == 'Free') const BannerCarousel(placement: AdsService.freeTab),
+              for (final s in sections) FeedSectionView(section: s),
+              if (more)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       );
     });

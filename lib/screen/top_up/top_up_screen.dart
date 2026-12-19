@@ -37,80 +37,36 @@ class TopUpScreen extends GetView<TopUpController> {
           ),
           const Text('Choose a package', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.82,
-            children: [for (final p in controller.packages) _PackageTile(package: p)],
+          Obx(
+            () => GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 0.82,
+              children: [for (final p in controller.packages) _PackageTile(package: p)],
+            ),
           ),
           const SizedBox(height: 20),
           const Text(
-            '• Coins unlock chapters and never expire.\n'
-            '• Bonus from packages expires after 30 days.\n'
+            '• Coins unlock paid chapters of novels and never expire; bonus coins are included in the total.\n'
+            '• First purchase offers can be used once per account.\n'
             '• Every top-up also earns 3 vouchers.\n'
-            '• This is a demo: no payment is taken.',
+            '• Payment is made through Google Play or the App Store in your local currency.\n'
+            '• Short Stories are read with the Short Story Membership, not coins.',
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.7),
           ),
         ],
       ),
-      bottom: Obx(
-        () => GradientButton(label: 'Pay ${controller.selected.value.price}', onTap: () => _showCheckout(context)),
-      ),
-    );
-  }
-
-  void _showCheckout(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
-      builder: (_) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Obx(() {
-            final p = controller.selected.value;
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Payment', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 12),
-                Text(
-                  '${p.coins} coins${p.bonus > 0 ? ' + ${p.bonus} bonus' : ''}',
-                  style: const TextStyle(color: AppColors.textSecondary),
-                ),
-                const SizedBox(height: 16),
-                RadioGroup<String>(
-                  groupValue: controller.method.value,
-                  onChanged: (v) => controller.method.value = v!,
-                  child: Column(
-                    children: [
-                      for (final m in controller.methods)
-                        RadioListTile<String>(
-                          value: m,
-                          title: Text(m),
-                          activeColor: AppColors.primary,
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                GradientButton(
-                  label: 'Pay ${p.price}',
-                  width: double.infinity,
-                  loading: controller.isPaying.value,
-                  onTap: controller.pay,
-                ),
-              ],
-            );
-          }),
-        ),
-      ),
+      bottom: Obx(() {
+        final p = controller.selected.value;
+        return GradientButton(
+          label: p == null ? 'Choose a package' : 'Buy ${Fmt.thousands(p.total)} coins · ${p.price}',
+          loading: controller.isPaying.value,
+          onTap: p == null ? null : controller.pay,
+        );
+      }),
     );
   }
 }
@@ -123,7 +79,7 @@ class _PackageTile extends GetView<TopUpController> {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final selected = controller.selected.value.id == package.id;
+      final selected = controller.selected.value?.id == package.id;
       return GestureDetector(
         onTap: () => controller.selected.value = package,
         child: Stack(

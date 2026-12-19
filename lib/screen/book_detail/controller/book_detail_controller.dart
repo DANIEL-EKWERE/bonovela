@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../config/local_storage.dart';
@@ -98,9 +99,13 @@ class BookDetailController extends GetxController {
 
   bool _isMyGift(WalletTransaction t) => t.kind == TxKind.gift && t.bookId == bookId;
 
-  void share() {
+  /// Copies Bonovela's share message and the book's link, ready to paste.
+  Future<void> share() async {
+    final b = book.value;
+    if (b == null) return;
+    await Clipboard.setData(ClipboardData(text: b.shareText));
     _account.completeDailyTask('share', bonusAmount: 3, max: 1, source: 'Share a story');
-    toast('Link copied', 'Share ${book.value?.title ?? 'this book'} with a friend.');
+    toast('Link copied', 'Paste it to share ${b.title} with a friend.');
   }
 
   void report() => toast('Report sent', 'Thanks, we\'ll review this book.');

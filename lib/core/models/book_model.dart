@@ -15,6 +15,9 @@ class BookModel {
   final int ageRating;
   final DateTime updatedAt;
 
+  /// Public web page of the book (bonovela.com/book/[slug]), for sharing.
+  final String shareUrl;
+
   const BookModel({
     required this.id,
     required this.title,
@@ -31,7 +34,15 @@ class BookModel {
     this.isShort = false,
     this.ageRating = 16,
     required this.updatedAt,
+    this.shareUrl = '',
   });
+
+  /// The message readers share (Bonovela's wording) with the book's link.
+  String get shareText =>
+      "I've found my next favourite read!\n"
+      'You should check out $title on Bonovela! Every chapter brings something exciting, and I can\'t wait to see '
+      'what happens next—Come discover this amazing story with me!\n'
+      '🔗 ${shareUrl.isNotEmpty ? shareUrl : 'https://bonovela.com/book/$id'}';
 
   /// First tag, or the genre when the book has no tags.
   String get primaryTag => tags.isNotEmpty ? tags.first : genre;
@@ -55,6 +66,7 @@ class BookModel {
     isShort: j['is_short'] == true,
     ageRating: (j['age_rating'] as num?)?.toInt() ?? 16,
     updatedAt: DateTime.tryParse(j['updated_at']?.toString() ?? '') ?? DateTime.now(),
+    shareUrl: j['share_url']?.toString() ?? '',
   );
 
   Map<String, dynamic> toJson() => {
@@ -73,5 +85,6 @@ class BookModel {
     'is_short': isShort,
     'age_rating': ageRating,
     'updated_at': updatedAt.toIso8601String(),
+    'share_url': shareUrl,
   };
 }

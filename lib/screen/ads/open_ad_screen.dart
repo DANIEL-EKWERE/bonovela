@@ -8,7 +8,9 @@ import '../../core/services/ads_service.dart';
 import '../../widgets/designed_banner.dart';
 
 /// Full-screen open-screen ad shown after the splash: Skip countdown in the
-/// corner, VIEW MORE at the bottom. Arguments: {'ad': AdBanner, 'next': route}.
+/// corner, Read Now (a book) or View More at the bottom. It fades in and stays
+/// [_seconds] seconds, counted from when the picture is on screen.
+/// Arguments: {'ad': AdBanner, 'next': route}.
 class OpenAdScreen extends StatefulWidget {
   const OpenAdScreen({super.key});
 
@@ -17,17 +19,29 @@ class OpenAdScreen extends StatefulWidget {
 }
 
 class _OpenAdScreenState extends State<OpenAdScreen> {
-  static const _seconds = 3;
+  static const _seconds = 5;
   late final AdBanner ad = (Get.arguments as Map)['ad'] as AdBanner;
   late final String next = (Get.arguments as Map)['next'] as String;
   int left = _seconds;
   Timer? _timer;
   bool _left = false;
+  bool _shown = false;
 
   @override
   void initState() {
     super.initState();
     Get.find<AdsService>().markSeen(ad);
+    if (ad.designed) {
+      _start();
+    } else {
+      // Count from when the picture is visible; never wait more than 2s for it.
+      Timer(const Duration(seconds: 2), _start);
+    }
+  }
+
+  void _start() {
+    if (_timer != null || _left || !mounted) return;
+    setState(() => _shown = true);
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (left <= 1) return _continue();
       setState(() => left--);
@@ -61,6 +75,12 @@ class _OpenAdScreenState extends State<OpenAdScreen> {
             CachedNetworkImage(
               imageUrl: ad.imageUrl,
               fit: BoxFit.cover,
+              fadeInDuration: const Duration(milliseconds: 450),
+              placeholder: (_, _) => const ColoredBox(color: Colors.black),
+              imageBuilder: (_, image) {
+                WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+                return Image(image: image, fit: BoxFit.cover);
+              },
               errorWidget: (_, _, _) => const SizedBox.shrink(),
             ),
           SafeArea(
@@ -70,10 +90,14 @@ class _OpenAdScreenState extends State<OpenAdScreen> {
                 padding: const EdgeInsets.all(12),
                 child: GestureDetector(
                   onTap: _continue,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
-                    child: Text('Skip $left', style: const TextStyle(color: Colors.white, fontSize: 13)),
+                  child: AnimatedOpacity(
+                    opacity: _shown ? 1 : 0,
+                    duration: const Duration(milliseconds: 300),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
+                      child: Text('Skip $left', style: const TextStyle(color: Colors.white, fontSize: 13)),
+                    ),
                   ),
                 ),
               ),
@@ -86,7 +110,18 @@ class _OpenAdScreenState extends State<OpenAdScreen> {
                 alignment: Alignment.bottomCenter,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 56),
-                  child: _ViewMore(onTap: () => _continue(viewMore: true)),
+                  child: AnimatedSlide(
+                    offset: _shown ? Offset.zero : const Offset(0, .3),
+                    duration: const Duration(milliseconds: 400),
+                    curve: Curves.easeOut,
+                    child: AnimatedOpacity(
+                      opacity: _shown ? 1 : 0,
+                      duration: const Duration(milliseconds: 400),
+                      child: ad.target == 'story'
+                          ? _ReadNow(onTap: () => _continue(viewMore: true))
+                          : _ViewMore(onTap: () => _continue(viewMore: true)),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -94,6 +129,30 @@ class _OpenAdScreenState extends State<OpenAdScreen> {
       ),
     );
   }
+}
+
+/// Orange "Read Now" pill for book promotions.
+class _ReadNow extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _ReadNow({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 64, vertical: 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(32),
+        gradient: const LinearGradient(colors: [Color(0xFFFFA726), Color(0xFFFF7A00)]),
+        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 12, offset: Offset(0, 4))],
+      ),
+      child: const Text(
+        'Read Now',
+        style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+      ),
+    ),
+  );
 }
 
 /// White-outlined pill with a pink-to-orange border, as on the ad designs.

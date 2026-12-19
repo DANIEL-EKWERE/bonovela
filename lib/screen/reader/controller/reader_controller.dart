@@ -100,6 +100,26 @@ class ReaderController extends GetxController {
     if (hasPrev) loadChapter(number - 1);
   }
 
+  /// Asks before spending: the chapter's length and exact price.
+  Future<void> confirmUnlock() async {
+    final ch = chapter.value;
+    if (ch == null || !ch.isLocked) return;
+    final ok = await Get.dialog<bool>(
+      AlertDialog(
+        title: Text('Unlock Chapter ${ch.number}?'),
+        content: Text(
+          '${ch.wordCount > 0 ? '${ch.wordCount} words · ' : ''}${ch.coinPrice} coins will be deducted once. '
+          'You can reread it any time without paying again.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Get.back(result: true), child: Text('Unlock for ${ch.coinPrice} coins')),
+        ],
+      ),
+    );
+    if (ok == true) await unlock();
+  }
+
   Future<void> unlock() async {
     final ch = chapter.value;
     if (ch == null || !ch.isLocked) return;

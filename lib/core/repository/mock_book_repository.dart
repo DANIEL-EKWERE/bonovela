@@ -51,13 +51,16 @@ class MockBookRepository implements BookRepository {
   }
 
   @override
+  Future<(List<BookModel>, int?)> getDiscoverMore(String tab, int offset) async => (<BookModel>[], null);
+
+  @override
   Future<List<FeedSection>> getDiscoverFeed(String tab) async {
     await Future.delayed(_latency);
     final all = _novels;
     final popular = [...all]..sort((a, b) => b.views.compareTo(a.views));
     final fresh = [...all]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     switch (tab) {
-      case 'Discover':
+      case 'Hot':
         return [
           FeedSection(title: 'Top Picks', layout: FeedLayout.coverGrid, books: popular.take(8).toList()),
           FeedSection(
@@ -183,7 +186,7 @@ class MockBookRepository implements BookRepository {
         .toList();
   }
 
-  /// Shorts: first 3 chapters free, the rest free with Bonovela Plus.
+  /// Shorts: first 3 chapters free, the rest free with the Short Story Membership.
   static const freeShortChapters = 3;
   static const shortChapterPrice = 10;
 

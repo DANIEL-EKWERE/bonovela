@@ -216,7 +216,7 @@ class _SubscriptionBanner extends GetView<ProfileController> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      plus ? 'Bonovela Plus · Active' : 'Subscription Center',
+                      plus ? 'Short Story Membership · Active' : 'Short Story Membership',
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
                     ),
                     const Text(

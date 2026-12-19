@@ -29,7 +29,21 @@ class FeedSection {
   final FeedLayout layout;
   final List<BookModel> books;
 
-  const FeedSection({required this.title, required this.layout, required this.books});
+  /// The last section of a Discover tab: an endless list that loads more
+  /// books from [nextOffset] (null: nothing more) as the reader scrolls.
+  final bool endless;
+  final int? nextOffset;
+
+  const FeedSection({
+    required this.title,
+    required this.layout,
+    required this.books,
+    this.endless = false,
+    this.nextOffset,
+  });
+
+  FeedSection withMore(List<BookModel> more, int? next) =>
+      FeedSection(title: title, layout: layout, books: [...books, ...more], endless: endless, nextOffset: next);
 
   /// Server shape: {"title": "...", "layout": "cover_row", "books": [...]}
   factory FeedSection.fromJson(Map<String, dynamic> j) => FeedSection(
@@ -39,6 +53,8 @@ class FeedSection {
       orElse: () => FeedLayout.coverRow,
     ),
     books: (j['books'] as List? ?? []).map((e) => BookModel.fromJson(Map<String, dynamic>.from(e))).toList(),
+    endless: j['endless'] == true,
+    nextOffset: j['endless'] == true ? (j['next_offset'] as num?)?.toInt() : null,
   );
 
   static String _camel(String snake) => snake.replaceAllMapped(RegExp(r'_([a-z])'), (m) => m.group(1)!.toUpperCase());

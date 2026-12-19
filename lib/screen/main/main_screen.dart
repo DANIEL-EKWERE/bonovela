@@ -7,7 +7,9 @@ import '../../widgets/custom_bottom_nav.dart';
 import '../discover/discover_screen.dart';
 import '../library/library_screen.dart';
 import '../profile/profile_screen.dart';
-import '../drama/drama_screen.dart';
+// Drama is hidden for now: uncomment this, DramaScreen below and the Drama
+// item in CustomBottomNav to bring it back.
+// import '../drama/drama_screen.dart';
 import '../short/short_screen.dart';
 import 'controller/main_controller.dart';
 import '../../core/constants/app_icons.dart';
@@ -21,14 +23,22 @@ class MainScreen extends GetView<MainController> {
       () => Scaffold(
         body: IndexedStack(
           index: controller.currentIndex.value,
-          children: const [LibraryScreen(), DiscoverScreen(), ShortScreen(), DramaScreen(), ProfileScreen()],
+          children: const [
+            LibraryScreen(),
+            DiscoverScreen(),
+            ShortScreen(),
+            // DramaScreen(),
+            ProfileScreen(),
+          ],
         ),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // Library already lists what you're reading; Profile has its own
             // promo slot.
-            if (controller.currentIndex.value != 0 && controller.currentIndex.value != 4) const _ContinueReadingBar(),
+            if (controller.currentIndex.value != MainController.libraryTab &&
+                controller.currentIndex.value != MainController.profileTab)
+              const _ContinueReadingBar(),
             CustomBottomNav(
               currentIndex: controller.currentIndex.value,
               onTap: controller.changeTab,

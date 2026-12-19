@@ -580,7 +580,7 @@ class AccountService extends GetxService {
     }
   }
 
-  /// Starts Bonovela Plus. Returns null when active, otherwise why not.
+  /// Starts the Short Story Membership (sample data). Returns null when active, otherwise why not.
   Future<String?> buyPlus({required String plan, required String price, required int days}) async {
     final api = _api;
     if (api == null || !api.signedIn) {
@@ -702,7 +702,7 @@ class AccountService extends GetxService {
       WalletTransaction(
         id: _id(),
         kind: TxKind.subscription,
-        title: 'Bonovela Plus · $plan',
+        title: 'Short Story Membership · $plan',
         coins: 0,
         price: price,
         date: DateTime.now(),

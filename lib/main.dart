@@ -15,6 +15,7 @@ import 'core/services/account_service.dart';
 import 'core/services/ads_service.dart';
 import 'core/services/author_service.dart';
 import 'core/services/drama_service.dart';
+import 'core/services/store_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +35,7 @@ Future<void> main() async {
   Get.put<AuthorService>(AuthorService().init(), permanent: true);
   Get.put<DramaService>(DramaService().init(), permanent: true);
   Get.put<AdsService>(AdsService(), permanent: true);
+  Get.put<StoreService>(StoreService().init(), permanent: true);
   Get.put<BookRepository>(api == null ? MockBookRepository() : ApiBookRepository(api), permanent: true);
 
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);

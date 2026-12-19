@@ -1,22 +1,34 @@
+/// A coin package as the Top Up screen shows it.
 class CoinPackage {
   final String id;
   final int coins;
   final int bonus;
 
-  /// Price in US cents, to avoid floating-point money.
-  final int priceCents;
-  final String? tag; // e.g. "Limited-Time Offer"
+  /// Shown price (the store's local price in real builds).
+  final String price;
+  final String? tag; // e.g. "First purchase offer"
 
-  const CoinPackage({required this.id, required this.coins, required this.bonus, required this.priceCents, this.tag});
+  /// Store product to buy; null in sample-data builds (no payment).
+  final String? productId;
 
-  String get price => '\$${(priceCents ~/ 100)}.${(priceCents % 100).toString().padLeft(2, '0')}';
+  const CoinPackage({
+    required this.id,
+    required this.coins,
+    required this.bonus,
+    required this.price,
+    this.tag,
+    this.productId,
+  });
 
-  static const all = [
-    CoinPackage(id: 'c50', coins: 50, bonus: 200, priceCents: 55, tag: 'Limited-Time Offer'),
-    CoinPackage(id: 'c100', coins: 100, bonus: 0, priceCents: 105),
-    CoinPackage(id: 'c500', coins: 500, bonus: 50, priceCents: 525),
-    CoinPackage(id: 'c1000', coins: 1000, bonus: 200, priceCents: 1050),
-    CoinPackage(id: 'c2000', coins: 2000, bonus: 600, priceCents: 2100),
-    CoinPackage(id: 'c5000', coins: 5000, bonus: 2000, priceCents: 5250),
+  int get total => coins + bonus;
+
+  /// Sample-data builds (no API): Bonovela's packages with Nigeria prices.
+  static const demo = [
+    CoinPackage(id: 'c50', coins: 50, bonus: 100, price: '₦660', tag: 'First purchase offer'),
+    CoinPackage(id: 'c100', coins: 100, bonus: 0, price: '₦1,510'),
+    CoinPackage(id: 'c400', coins: 400, bonus: 40, price: '₦6,174'),
+    CoinPackage(id: 'c1000', coins: 1000, bonus: 200, price: '₦15,450'),
+    CoinPackage(id: 'c2000', coins: 2000, bonus: 600, price: '₦29,990', tag: 'First purchase offer'),
+    CoinPackage(id: 'c5000', coins: 5000, bonus: 2000, price: '₦77,950'),
   ];
 }

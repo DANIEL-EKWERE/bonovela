@@ -9,7 +9,7 @@ import '../../../core/models/feed_section.dart';
 class DiscoverController extends GetxController with GetSingleTickerProviderStateMixin {
   final _repo = Get.find<BookRepository>();
 
-  final List<String> tabs = ['Discover', 'Free', 'New', ...AppConstants.genres];
+  final List<String> tabs = ['Hot', 'Free', 'New', ...AppConstants.genres];
   late final TabController tabController;
 
   /// Feed per tab, filled the first time a tab is opened.
@@ -49,6 +49,29 @@ class DiscoverController extends GetxController with GetSingleTickerProviderStat
   }
 
   Future<void> refreshTab(String tab) => loadTab(tab, force: true);
+
+  /// Tabs fetching the next page of their endless list.
+  final RxSet<String> loadingMore = <String>{}.obs;
+
+  /// Loads the next page of [tab]'s endless list (its last section).
+  Future<void> loadMore(String tab) async {
+    final sections = feeds[tab];
+    if (sections == null || sections.isEmpty || loadingMore.contains(tab)) return;
+    final last = sections.last;
+    if (!last.endless || last.nextOffset == null) return;
+    loadingMore.add(tab);
+    try {
+      final (more, next) = await _repo.getDiscoverMore(tab, last.nextOffset!);
+      final current = feeds[tab];
+      if (current != null && identical(current.last, last)) {
+        feeds[tab] = [...current.take(current.length - 1), last.withMore(more, next)];
+      }
+    } catch (_) {
+      // Try again on the next scroll.
+    } finally {
+      loadingMore.remove(tab);
+    }
+  }
 
   void openSearch() => Get.toNamed(AppRoutes.search);
 

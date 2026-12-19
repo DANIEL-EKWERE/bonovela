@@ -50,6 +50,13 @@ class ApiBookRepository implements BookRepository {
   }
 
   @override
+  Future<(List<BookModel>, int?)> getDiscoverMore(String tab, int offset) async {
+    final data = Map<String, dynamic>.from(await _api.get('books/discover/more/', {'tab': tab, 'offset': '$offset'}));
+    final books = (data['books'] as List? ?? []).map((e) => BookModel.fromJson(Map<String, dynamic>.from(e))).toList();
+    return (books, (data['next_offset'] as num?)?.toInt());
+  }
+
+  @override
   Future<List<ShortCollection>> getShortCollections() async {
     final data = await _api.get('shorts/collections/') as List;
     return data

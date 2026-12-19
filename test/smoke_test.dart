@@ -16,6 +16,7 @@ import 'package:bonovela/core/services/ads_service.dart';
 import 'package:bonovela/core/data/drama_data.dart';
 import 'package:bonovela/core/services/author_service.dart';
 import 'package:bonovela/core/services/drama_service.dart';
+import 'package:bonovela/core/services/store_service.dart';
 import 'package:bonovela/main.dart';
 import 'package:bonovela/screen/discover/controller/discover_controller.dart';
 
@@ -48,6 +49,7 @@ void main() {
       Get.put<AuthorService>(AuthorService().init(), permanent: true);
       Get.put<DramaService>(DramaService().init(), permanent: true);
       Get.put<AdsService>(AdsService(), permanent: true);
+      Get.put<StoreService>(StoreService(), permanent: true); // no store in tests: sample-data packages
     });
     Get.put<BookRepository>(MockBookRepository(), permanent: true);
 
@@ -108,7 +110,7 @@ void main() {
     };
 
     // Each tab of the shell.
-    for (final label in ['Library', 'Discover', 'Short', 'Drama', 'Profile']) {
+    for (final label in ['Library', 'Discover', 'Short', 'Profile']) { // Drama is hidden for now
       await tester.tap(find.text(label).last);
       await _settle(tester);
     }

@@ -12,7 +12,11 @@ class MainController extends GetxController {
   final _storage = Get.find<LocalStorage>();
   final _repo = Get.find<BookRepository>();
 
-  /// 0 Library · 1 Discover · 2 Short · 3 Rank · 4 Profile
+  /// Bottom tabs: 0 Library · 1 Discover · 2 Short · 3 Profile.
+  /// With Drama back, Profile becomes 4 again.
+  static const libraryTab = 0;
+  static const profileTab = 3;
+
   final RxInt currentIndex = 1.obs;
 
   /// Book behind the "Continue reading" bar.

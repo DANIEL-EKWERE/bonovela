@@ -32,10 +32,11 @@ class SubscriptionScreen extends GetView<SubscriptionController> {
             child: Text(
               'RULES\n'
               '1. Your membership starts right after purchase and covers every short story.\n'
-              '2. Novel chapters are still unlocked with coins.\n'
-              '3. The subscription renews automatically at the same price for the same term until you cancel.\n'
-              '4. You can cancel anytime from your store account settings.\n'
-              '5. This is a demo: no payment is taken.',
+              '2. It does not unlock novel chapters or add coins: novels are unlocked with coins.\n'
+              '3. Paid plans renew automatically at the same price for the same term until you cancel.\n'
+              '4. Buying while a membership is active adds the new time after the current one ends.\n'
+              '5. You can cancel anytime from your Google Play or App Store account settings.\n'
+              '6. The free 24-hour trial can be used once per account and never charges you.',
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.6),
             ),
           ),
@@ -48,14 +49,32 @@ class SubscriptionScreen extends GetView<SubscriptionController> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Obx(
-                () => GradientButton(
-                  label: controller.isPlus
-                      ? 'Extend · ${controller.selected.value.price}'
-                      : 'Subscribe · ${controller.selected.value.price}',
+                () => controller.trialAvailable.value
+                    ? Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: OutlinedButton(
+                          onPressed: controller.claimTrial,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(46),
+                            side: const BorderSide(color: AppColors.primary),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                          ),
+                          child: const Text(
+                            'FREE TRIAL · 24 hours',
+                            style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              Obx(() {
+                final price = controller.selected.value?.price ?? '';
+                return GradientButton(
+                  label: controller.isPlus ? 'Extend · $price' : 'Subscribe · $price',
                   loading: controller.isPaying.value,
                   onTap: controller.subscribe,
-                ),
-              ),
+                );
+              }),
               TextButton(
                 onPressed: controller.restore,
                 child: const Text('Restore purchases', style: TextStyle(color: AppColors.textSecondary)),
@@ -90,7 +109,7 @@ class _Header extends GetView<SubscriptionController> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Bonovela Plus',
+                    'Short Story Membership',
                     style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800),
                   ),
                   const Text('Unlimited reading of all short stories', style: TextStyle(color: AppColors.blushDeep)),
@@ -114,7 +133,10 @@ class _Header extends GetView<SubscriptionController> {
                             Text(user.name, style: const TextStyle(color: Colors.white, fontSize: 13)),
                             Text(
                               controller.isPlus
-                                  ? 'Active until ${Fmt.date(controller.plusUntil.value!)}'
+                                  ? '${controller.activePlan.value.isEmpty ? 'Active' : controller.activePlan.value} until '
+                                        '${Fmt.date(controller.plusUntil.value!)} · '
+                                        '${_left(controller.plusUntil.value!)} left'
+                                        '${controller.autoRenewing.value ? ' · renews automatically' : ''}'
                                   : 'ID ${user.id}',
                               style: TextStyle(
                                 color: controller.isPlus ? AppColors.gold : Colors.white54,
@@ -140,9 +162,11 @@ class _Plans extends GetView<SubscriptionController> {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [for (final p in controller.plans) Expanded(child: _PlanCard(plan: p))],
+      child: Obx(
+        () => Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [for (final p in controller.plans) Expanded(child: _PlanCard(plan: p))],
+        ),
       ),
     );
   }
@@ -154,7 +178,7 @@ class _PlanCard extends GetView<SubscriptionController> {
   const _PlanCard({required this.plan});
 
   @override
-  Widget build(BuildContext context) => Obx(() => _card(controller.selected.value.id == plan.id));
+  Widget build(BuildContext context) => Obx(() => _card(controller.selected.value?.id == plan.id));
 
   Widget _card(bool selected) {
     final featured = plan.badge != null;
@@ -262,4 +286,13 @@ class _Benefits extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "3d 4h", "5h 12m" or "12m" until [end].
+String _left(DateTime end) {
+  final d = end.difference(DateTime.now());
+  if (d.isNegative) return '0m';
+  if (d.inDays > 0) return '${d.inDays}d ${d.inHours % 24}h';
+  if (d.inHours > 0) return '${d.inHours}h ${d.inMinutes % 60}m';
+  return '${d.inMinutes}m';
 }

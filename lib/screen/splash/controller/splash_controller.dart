@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../../../config/routes.dart';
@@ -21,6 +25,12 @@ class SplashController extends GetxController {
       onboarded ? Get.find<AdsService>().nextUnseen(AdsService.splash) : Future.value(null),
     ]);
     final ad = results[1] as AdBanner?;
+    if (ad != null && !ad.designed && ad.imageUrl.isNotEmpty && Get.context != null) {
+      // Load the picture while the splash is up, so the ad appears at once.
+      await precacheImage(CachedNetworkImageProvider(ad.imageUrl), Get.context!)
+          .timeout(const Duration(milliseconds: 1500), onTimeout: () {})
+          .catchError((_) {});
+    }
     ad == null ? Get.offAllNamed(next) : Get.offAllNamed(AppRoutes.openAd, arguments: {'ad': ad, 'next': next});
   }
 }

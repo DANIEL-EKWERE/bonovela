@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
 import '../tip/tip_sheet.dart';
 import 'controller/reader_controller.dart';
@@ -202,6 +203,7 @@ class _LockedCard extends GetView<ReaderController> {
       final s = controller.settings.value;
       final ch = controller.chapter.value!;
       final enough = controller.balance >= ch.coinPrice;
+      final needed = ch.coinPrice - controller.balance;
       return Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
@@ -221,15 +223,26 @@ class _LockedCard extends GetView<ReaderController> {
               style: TextStyle(color: s.theme.text, fontWeight: FontWeight.w600, fontSize: 16),
             ),
             const SizedBox(height: 16),
-            _row('Price', '${ch.coinPrice} coins', s.theme.text),
+            if (ch.wordCount > 0) _row('Length', '${Fmt.thousands(ch.wordCount)} words', s.theme.text),
+            _row('Price', ch.forSale ? '${ch.coinPrice} coins' : 'Not available yet', s.theme.text),
             _row('Balance', '${controller.coins.value} coins + ${controller.bonus.value} bonus', s.theme.text),
+            if (ch.forSale && !enough)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'You need $needed more coin${needed == 1 ? '' : 's'} to unlock this chapter.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+              ),
             const SizedBox(height: 16),
-            GradientButton(
-              label: enough ? 'Unlock for ${ch.coinPrice} coins' : 'Top up',
-              width: double.infinity,
-              loading: controller.isUnlocking.value,
-              onTap: enough ? controller.unlock : controller.topUp,
-            ),
+            if (ch.forSale)
+              GradientButton(
+                label: enough ? 'Unlock for ${ch.coinPrice} coins' : 'Get coins in the Coin Store',
+                width: double.infinity,
+                loading: controller.isUnlocking.value,
+                onTap: enough ? controller.confirmUnlock : controller.topUp,
+              ),
             const SizedBox(height: 6),
             Row(
               children: [

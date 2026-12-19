@@ -20,7 +20,7 @@ class Faq {
       ),
       Faq(
         'How do I cancel my subscription?',
-        'Open your device\'s store account settings → Subscriptions → Bonovela Plus → Cancel. You keep access until the end of the paid period.',
+        'Open your device\'s store account settings → Subscriptions → Bonovela Short Story Membership → Cancel. You keep access until the end of the paid period.',
       ),
       Faq(
         'I paid for Plus but stories are still locked',
