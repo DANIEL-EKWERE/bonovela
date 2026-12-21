@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -79,7 +80,7 @@ class _OpenAdScreenState extends State<OpenAdScreen> {
               placeholder: (_, _) => const ColoredBox(color: Colors.black),
               imageBuilder: (_, image) {
                 WidgetsBinding.instance.addPostFrameCallback((_) => _start());
-                return Image(image: image, fit: BoxFit.cover);
+                return _FittedArtwork(image: image, onTap: () => _continue(viewMore: true));
               },
               errorWidget: (_, _, _) => const SizedBox.shrink(),
             ),
@@ -129,6 +130,44 @@ class _OpenAdScreenState extends State<OpenAdScreen> {
       ),
     );
   }
+}
+
+/// The whole artwork across the screen width from the top (never cropped
+/// or zoomed), fading into the dark lower area where the button sits; a
+/// blurred, dimmed copy fills anything the artwork doesn't cover.
+class _FittedArtwork extends StatelessWidget {
+  final ImageProvider image;
+  final VoidCallback onTap;
+
+  const _FittedArtwork({required this.image, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+          child: Image(image: image, fit: BoxFit.cover, color: Colors.black54, colorBlendMode: BlendMode.darken),
+        ),
+        Align(
+          alignment: Alignment.topCenter,
+          child: ShaderMask(
+            // Soft bottom edge so the artwork melts into the background.
+            shaderCallback: (r) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.white, Colors.white, Colors.transparent],
+              stops: [0, .88, 1],
+            ).createShader(r),
+            blendMode: BlendMode.dstIn,
+            child: Image(image: image, fit: BoxFit.fitWidth, width: double.infinity, alignment: Alignment.topCenter),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Orange "Read Now" pill for book promotions.
@@ -191,7 +230,7 @@ class _ViewMore extends StatelessWidget {
 
 /// Pop-up ad over the home screen: picture, line of text, View More, ×.
 Future<void> showPopupAd(AdBanner ad) {
-  final ads = Get.find<AdsService>()..markSeen(ad);
+  final ads = Get.find<AdsService>()..markPopupShown(ad);
   return Get.dialog(
     Dialog(
       backgroundColor: Colors.transparent,

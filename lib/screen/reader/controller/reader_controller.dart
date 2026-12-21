@@ -10,6 +10,7 @@ import '../../../core/models/book_model.dart';
 import '../../../core/models/chapter_model.dart';
 import '../../../core/repository/book_repository.dart';
 import '../../../core/services/account_service.dart';
+import '../../../core/services/screen_guard.dart';
 import '../../../widgets/ui_kit.dart';
 import '../models/reader_settings.dart';
 
@@ -54,11 +55,13 @@ class ReaderController extends GetxController {
     scrollController.addListener(_onScroll);
     // Feeds the daily reading rewards.
     _readingTimer = Timer.periodic(const Duration(minutes: 1), (_) => _account.addReadingMinute());
+    ScreenGuard.protect(); // no screenshots / recordings of chapters (anti-plagiarism)
     _init((args['chapter'] as int?) ?? 1);
   }
 
   @override
   void onClose() {
+    ScreenGuard.release();
     _readingTimer?.cancel();
     scrollController.dispose();
     super.onClose();

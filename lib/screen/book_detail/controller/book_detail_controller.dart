@@ -6,7 +6,6 @@ import '../../../config/local_storage.dart';
 import '../../../config/routes.dart';
 import '../../../core/models/book_model.dart';
 import '../../../core/models/chapter_model.dart';
-import '../../../core/data/mock_data.dart';
 import '../../../core/models/comment_model.dart';
 import '../../../core/models/wallet_models.dart';
 import '../../../core/repository/book_repository.dart';
@@ -59,6 +58,7 @@ class BookDetailController extends GetxController {
       final results = await Future.wait([_repo.getRelated(b), _repo.getChapters(bookId)]);
       related.assignAll(results[0] as List<BookModel>);
       chapters.assignAll(results[1] as List<ChapterModel>);
+      loadComments();
     }
     isLoading.value = false;
   }
@@ -85,13 +85,19 @@ class BookDetailController extends GetxController {
   void openAuthor() => Get.toNamed(AppRoutes.authorProfile, arguments: book.value!.author);
 
   // ── Comments ──────────────────────────────────────────────────────────────
-  List<CommentModel> get comments {
-    final b = book.value;
-    if (b == null) return [];
-    return [..._account.myComments.where((c) => c.bookId == bookId), ...MockData.commentsFor(b)];
+  final RxList<CommentModel> comments = <CommentModel>[].obs;
+
+  Future<void> loadComments() async {
+    try {
+      comments.assignAll(await _repo.getComments(bookId));
+    } catch (_) {}
   }
 
-  void openComments() => Get.toNamed(AppRoutes.comments, arguments: bookId);
+  /// Opens all comments; the list here refreshes when the reader comes back.
+  Future<void> openComments() async {
+    await Get.toNamed(AppRoutes.comments, arguments: bookId);
+    loadComments();
+  }
 
   // ── Support (gifting) ─────────────────────────────────────────────────────
   /// Mock count of readers who gifted, plus you once you do.
@@ -104,7 +110,6 @@ class BookDetailController extends GetxController {
     final b = book.value;
     if (b == null) return;
     await Clipboard.setData(ClipboardData(text: b.shareText));
-    _account.completeDailyTask('share', bonusAmount: 3, max: 1, source: 'Share a story');
     toast('Link copied', 'Paste it to share ${b.title} with a friend.');
   }
 

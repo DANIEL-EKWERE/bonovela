@@ -18,6 +18,9 @@ class SignUpController extends GetxController {
   late final String email;
   final passwordController = TextEditingController();
   final confirmController = TextEditingController();
+
+  /// Optional code from a friend's invite (Invite Friends & Earn).
+  final referralController = TextEditingController();
   final RxString password = ''.obs;
   final RxString confirm = ''.obs;
   final RxBool obscure = true.obs;
@@ -44,6 +47,7 @@ class SignUpController extends GetxController {
   void onClose() {
     passwordController.dispose();
     confirmController.dispose();
+    referralController.dispose();
     super.onClose();
   }
 
@@ -57,7 +61,7 @@ class SignUpController extends GetxController {
     if (!matches) return toast('Passwords don\'t match');
     if (!agreed.value) return toast('Please accept the Terms of Use and Privacy Policy');
     isSubmitting.value = true;
-    final error = await _account.createAccount(email, password.value);
+    final error = await _account.createAccount(email, password.value, referralCode: referralController.text);
     isSubmitting.value = false;
     if (error != null) return toast("Couldn't create your account", error);
     if (_account.isLoggedIn) {

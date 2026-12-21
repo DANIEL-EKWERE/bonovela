@@ -30,6 +30,18 @@ class CommentModel {
     'isMine': isMine,
   };
 
+  /// The server's shape (GET books/[id]/reviews/).
+  factory CommentModel.fromApi(Map j) => CommentModel(
+    id: j['id'].toString(),
+    bookId: j['book_id'].toString(),
+    userName: j['user_name']?.toString() ?? '',
+    stars: (j['stars'] as num?)?.toInt() ?? 5,
+    text: j['text']?.toString() ?? '',
+    date: DateTime.tryParse(j['date']?.toString() ?? '') ?? DateTime.now(),
+    likes: (j['likes'] as num?)?.toInt() ?? 0,
+    isMine: j['is_mine'] == true,
+  );
+
   factory CommentModel.fromJson(Map j) => CommentModel(
     id: j['id'].toString(),
     bookId: j['bookId'].toString(),

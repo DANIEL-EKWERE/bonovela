@@ -1,3 +1,6 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -110,46 +113,87 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
-    return Container(
-      padding: EdgeInsets.fromLTRB(16, top, 16, 32),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [palette[0], Color.lerp(palette[1], AppColors.plum, 0.4)!],
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          BookCover(book: book, width: 110),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  book.title,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700, height: 1.25),
-                ),
-                const SizedBox(height: 6),
-                Text(book.author, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                Text(
-                  'Language: English | ${book.ageRating}+',
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  '${Fmt.compact(book.wordCount)} Words | ${book.isCompleted ? 'Completed' : 'Ongoing'}',
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
-                ),
-              ],
+    // Purple, with the book's own cover blurred behind (like the website).
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF3E1F5C), AppColors.plum, Color(0xFF8F4FC4)],
+              ),
             ),
           ),
-        ],
-      ),
+        ),
+        if (book.coverUrl.isNotEmpty)
+          Positioned.fill(
+            child: ClipRect(
+              child: Opacity(
+                opacity: 0.45,
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+                  child: CachedNetworkImage(
+                    imageUrl: book.coverUrl,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [const Color(0xFF3E1F5C).withValues(alpha: .35), AppColors.plum.withValues(alpha: .55)],
+              ),
+            ),
+          ),
+        ),
+        Container(
+          padding: EdgeInsets.fromLTRB(16, top, 16, 32),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              BookCover(book: book, width: 110),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      book.title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        height: 1.25,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(book.author, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                    Text(
+                      'Language: English | ${book.ageRating}+',
+                      style: const TextStyle(color: Colors.white70, fontSize: 13),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      '${Fmt.compact(book.wordCount)} Words | ${book.isCompleted ? 'Completed' : 'Ongoing'}',
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

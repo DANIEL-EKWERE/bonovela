@@ -13,6 +13,9 @@ class UserModel {
   final String readerId;
   final String authorId;
 
+  /// Email confirmed (or signed in with Google/Apple, which confirm it).
+  final bool emailVerified;
+
   const UserModel({
     required this.id,
     required this.name,
@@ -24,6 +27,7 @@ class UserModel {
     this.following = 0,
     this.readerId = '',
     this.authorId = '',
+    this.emailVerified = false,
   });
 
   String get initial => name.isEmpty ? '?' : name[0].toUpperCase();
@@ -39,6 +43,7 @@ class UserModel {
     following: following,
     readerId: readerId,
     authorId: authorId,
+    emailVerified: emailVerified,
   );
 
   Map<String, dynamic> toJson() => {
@@ -52,6 +57,7 @@ class UserModel {
     'following': following,
     'readerId': readerId,
     'authorId': authorId,
+    'emailVerified': emailVerified,
   };
 
   /// From the API's user object (UserSerializer).
@@ -66,6 +72,7 @@ class UserModel {
     following: (j['following'] as num?)?.toInt() ?? 0,
     readerId: j['reader_id']?.toString() ?? '',
     authorId: j['author_id']?.toString() ?? '',
+    emailVerified: j['email_verified'] == true || (j['provider'] != null && j['provider'] != 'email'),
   );
 
   factory UserModel.fromJson(Map j) => UserModel(
@@ -79,5 +86,6 @@ class UserModel {
     following: (j['following'] as num?)?.toInt() ?? 0,
     readerId: j['readerId']?.toString() ?? '',
     authorId: j['authorId']?.toString() ?? '',
+    emailVerified: j['emailVerified'] == true,
   );
 }

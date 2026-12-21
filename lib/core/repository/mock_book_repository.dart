@@ -5,6 +5,7 @@ import '../constants/app_constants.dart';
 import '../data/mock_data.dart';
 import '../models/book_model.dart';
 import '../models/chapter_model.dart';
+import '../models/comment_model.dart';
 import '../models/feed_section.dart';
 import '../services/account_service.dart';
 import 'book_repository.dart';
@@ -52,6 +53,36 @@ class MockBookRepository implements BookRepository {
 
   @override
   Future<(List<BookModel>, int?)> getDiscoverMore(String tab, int offset) async => (<BookModel>[], null);
+
+  /// Sample data: your comments on this phone, then the sample ones.
+  @override
+  Future<List<CommentModel>> getComments(String bookId) async {
+    final book = MockData.books.firstWhereOrNull((b) => b.id == bookId);
+    final mine = Get.find<AccountService>().myComments.where((c) => c.bookId == bookId);
+    return [...mine, if (book != null) ...MockData.commentsFor(book)];
+  }
+
+  @override
+  Future<String?> postComment(String bookId, {required int stars, required String text}) async {
+    final account = Get.find<AccountService>();
+    final user = account.user.value;
+    if (user == null) return 'Sign in to comment.';
+    account.addComment(
+      CommentModel(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        bookId: bookId,
+        userName: user.name,
+        stars: stars,
+        text: text,
+        date: DateTime.now(),
+        isMine: true,
+      ),
+    );
+    return null;
+  }
+
+  @override
+  Future<void> likeComment(String commentId) async {}
 
   @override
   Future<List<FeedSection>> getDiscoverFeed(String tab) async {

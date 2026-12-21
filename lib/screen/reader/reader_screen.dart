@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/services/screen_guard.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
 import '../tip/tip_sheet.dart';
@@ -111,6 +112,8 @@ class _Body extends GetView<ReaderController> {
             const SizedBox(height: 24),
             if (ch.isLocked)
               _LockedCard()
+            else if (ScreenGuard.captured.value)
+              const _HiddenWhileRecording()
             else ...[
               for (final p in ch.content.split('\n\n'))
                 Padding(
@@ -418,4 +421,31 @@ class _BottomBar extends GetView<ReaderController> {
       );
     });
   }
+}
+
+/// Shown instead of the chapter while the screen is recorded or mirrored (iOS).
+class _HiddenWhileRecording extends StatelessWidget {
+  const _HiddenWhileRecording();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 40),
+    child: Column(
+      children: [
+        Icon(Icons.videocam_off_outlined, size: 40, color: AppColors.primary),
+        SizedBox(height: 12),
+        Text(
+          'This chapter is hidden while your screen is being recorded or shared.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontWeight: FontWeight.w600),
+        ),
+        SizedBox(height: 6),
+        Text(
+          'Stop the recording to keep reading. Stories on Bonovela are protected.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        ),
+      ],
+    ),
+  );
 }

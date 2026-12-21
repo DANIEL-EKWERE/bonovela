@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../../../config/local_storage.dart';
@@ -33,16 +34,32 @@ class MainController extends GetxController {
     ever(_storage.history, (_) => _loadLastRead());
   }
 
+  AppLifecycleListener? _lifecycle;
+  bool _popupOpen = false;
+
   @override
   void onReady() {
     super.onReady();
     _maybeShowPopupAd();
+    // Coming back to the app is another chance for today's pop-up.
+    _lifecycle = AppLifecycleListener(onResume: _maybeShowPopupAd);
   }
 
-  /// Marketing's pop-up ad, once per ad per device.
+  @override
+  void onClose() {
+    _lifecycle?.dispose();
+    super.onClose();
+  }
+
+  /// Marketing's pop-up ad: up to 3 times a day per reader until it expires,
+  /// an hour apart, only over the home screen.
   Future<void> _maybeShowPopupAd() async {
-    final ad = await Get.find<AdsService>().nextUnseen(AdsService.popup);
-    if (ad != null && Get.currentRoute == AppRoutes.main) showPopupAd(ad);
+    if (_popupOpen) return;
+    final ad = await Get.find<AdsService>().nextPopup();
+    if (ad == null || Get.currentRoute != AppRoutes.main || _popupOpen) return;
+    _popupOpen = true;
+    await showPopupAd(ad);
+    _popupOpen = false;
   }
 
   int get unread => Get.find<AccountService>().unreadCount;

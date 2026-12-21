@@ -32,7 +32,8 @@ class FeedSectionView extends StatelessWidget {
                 ? () => Get.toNamed(AppRoutes.viewAll, arguments: {'title': section.title, 'books': section.books})
                 : null,
           ),
-          switch (section.layout) {
+          // The endless list at the end of a tab is always a long vertical list.
+          switch (section.endless && section.layout != FeedLayout.ratedList ? FeedLayout.detailList : section.layout) {
             FeedLayout.coverGrid => _CoverGrid(books: section.books),
             FeedLayout.coverRow => _CoverRow(books: section.books),
             FeedLayout.pagedList => _PagedList(books: section.books),

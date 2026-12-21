@@ -82,6 +82,16 @@ class SignUpScreen extends GetView<SignUpController> {
                 )
               : const SizedBox.shrink(),
         ),
+        const SizedBox(height: 20),
+        const AuthLabel('Referral code (optional)'),
+        TextField(
+          controller: controller.referralController,
+          textCapitalization: TextCapitalization.characters,
+          decoration: InputDecoration(
+            hintText: 'From a friend\'s invite',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+          ),
+        ),
         const SizedBox(height: 16),
         Row(
           children: [

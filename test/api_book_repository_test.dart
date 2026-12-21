@@ -72,4 +72,19 @@ void main() {
     final chapter = await repo((_) => {'detail': 'Not enough coins.'}, status: 402).unlockChapter('5', 11);
     expect(chapter, isNull);
   });
+
+  test('comments come from the server (paginated reviews)', () async {
+    final comments = await repo(
+      (_) => {
+        'results': [
+          {'id': 7, 'book_id': 3, 'user_name': 'Kemi', 'stars': 4, 'text': 'So good', 'date': '2026-12-01T10:00:00Z',
+           'likes': 2, 'is_mine': true, 'replies': []},
+        ],
+      },
+    ).getComments('3');
+    expect(requests.single.path, '/api/books/3/reviews/');
+    expect(comments.single.userName, 'Kemi');
+    expect(comments.single.stars, 4);
+    expect(comments.single.isMine, isTrue);
+  });
 }

@@ -20,6 +20,9 @@ class CommentsScreen extends GetView<CommentsController> {
           Expanded(
             child: Obx(() {
               final list = controller.comments;
+              if (controller.isLoading.value && list.isEmpty) {
+                return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+              }
               return ListView(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 children: [

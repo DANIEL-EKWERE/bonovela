@@ -1,5 +1,6 @@
 import '../models/book_model.dart';
 import '../models/chapter_model.dart';
+import '../models/comment_model.dart';
 import '../models/feed_section.dart';
 
 enum RankType { bestsellers, risingStars, completed, hottestNew, readersChoice }
@@ -20,6 +21,15 @@ extension RankTypeLabel on RankType {
 abstract class BookRepository {
   /// Sections of a Discover tab ('Hot', 'Free', 'New' or a genre tab).
   Future<List<FeedSection>> getDiscoverFeed(String tab);
+
+  /// Readers' comments (reviews) on a book, newest first.
+  Future<List<CommentModel>> getComments(String bookId);
+
+  /// Posts a comment; null when it was saved, otherwise why not.
+  Future<String?> postComment(String bookId, {required int stars, required String text});
+
+  /// Likes or unlikes a comment.
+  Future<void> likeComment(String commentId);
 
   /// The next page of a tab's endless list: books, and the offset after them
   /// (null when the list has ended).

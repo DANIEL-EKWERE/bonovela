@@ -140,17 +140,13 @@ class AccountService extends GetxService {
       'verified': true,
       'provider': 'email',
     };
-    coins.value = 60;
-    transactions.add(
-      WalletTransaction(id: _id(), kind: TxKind.reward, title: 'Welcome gift', coins: 60, date: DateTime.now()),
-    );
-    addBonus(20, 'Welcome bonus', days: 7, save: false);
+    coins.value = 0; // no welcome coins or bonus
     final now = DateTime.now();
     inbox.addAll([
       InboxMessage(
         id: _id(),
         title: 'Welcome to Bonovela 💗',
-        body: 'We\'ve added 60 coins and 20 bonus to your wallet. Your first 10 chapters of every novel are free.',
+        body: 'Happy reading! The first chapters of every novel are free.',
         date: now,
       ),
       InboxMessage(
@@ -224,14 +220,20 @@ class AccountService extends GetxService {
 
   /// Creates the account; with a backend the user is signed in straight away.
   /// Returns null on success, otherwise the error to show.
-  Future<String?> createAccount(String email, String password) async {
+  Future<String?> createAccount(String email, String password, {String referralCode = ''}) async {
     final api = _api;
     if (api == null) {
       register(email, password);
       return null;
     }
     try {
-      final r = await api.post('auth/register/', {'email': email.trim().toLowerCase(), 'password': password}) as Map;
+      final r =
+          await api.post('auth/register/', {
+                'email': email.trim().toLowerCase(),
+                'password': password,
+                if (referralCode.trim().isNotEmpty) 'referral_code': referralCode.trim(),
+              })
+              as Map;
       // New accounts activate from the link emailed by noreply@bonovela.com.
       if (r['verify_email'] != true) _signedIn(r);
       return null;
@@ -724,7 +726,7 @@ class AccountService extends GetxService {
 
   // ── Rewards ────────────────────────────────────────────────────────────────
   /// Bonus for each day of the 7-day streak.
-  static const checkInRewards = [15, 20, 20, 20, 20, 20, 20];
+  static const checkInRewards = [5, 5, 5, 5, 5, 5, 5];
 
   /// Returns the bonus granted, or 0 if already checked in today.
   int checkIn() {
@@ -762,6 +764,55 @@ class AccountService extends GetxService {
     _save();
     _remote((api) => api.post('rewards/tasks/$key/'));
     return true;
+  }
+
+  /// One-time task the server must confirm first (notifications on, email
+  /// verified): the bonus is added only once Bonovela accepts the claim.
+  /// Returns null on success, otherwise why not.
+  Future<String?> claimCheckedTask(String key, {required int bonusAmount, required String source}) async {
+    if (oneTimeTasks.contains(key)) return 'Already claimed.';
+    final api = _api;
+    if (api == null || !api.signedIn) return 'Sign in first.';
+    try {
+      await api.post('rewards/tasks/$key/');
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Check your connection and try again.';
+    }
+    oneTimeTasks.add(key);
+    addBonus(bonusAmount, source, save: false);
+    _save();
+    return null;
+  }
+
+  /// Invite Friends & Earn: code, link, qualified x/required, claimable.
+  /// Null when signed out or offline.
+  Future<Map?> referralStatus() async {
+    final api = _api;
+    if (api == null || !api.signedIn) return null;
+    try {
+      return await api.get('referral/') as Map;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Claims the referral bonus. Returns the new status, or throws the reason.
+  Future<Map> claimReferral() async {
+    final r = await _api!.post('referral/claim/') as Map;
+    final bonus = (r['bonus'] as num).toInt();
+    addBonus(bonus, 'Invite Friends & Earn', save: false);
+    _save();
+    syncAccount();
+    return r;
+  }
+
+  /// Turns on all notifications and tells Bonovela (for the reward task).
+  Future<void> enablePush() async {
+    push.updateAll((_, _) => true);
+    _save();
+    await _reportProfile();
   }
 
   /// Called by the reader once per minute of reading.
@@ -894,7 +945,7 @@ class AccountService extends GetxService {
 
   /// Tells Marketing which device and region this reader uses, and whether
   /// they accept offers ("Activities": events, rewards and offers).
-  void _reportProfile() {
+  Future<void> _reportProfile() async {
     final api = _api;
     if (api == null || !api.signedIn) return;
     _profileSent = true;
@@ -903,7 +954,7 @@ class AccountService extends GetxService {
         : (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS
               ? 'ios'
               : 'android');
-    api
+    await api
         .post('auth/me/marketing/', {
           'platform': platform,
           'country': PlatformDispatcher.instance.locale.countryCode ?? '',

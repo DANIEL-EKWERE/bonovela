@@ -13,7 +13,7 @@ class AppConstants {
   static const String apiUrl = String.fromEnvironment('API_URL', defaultValue: 'https://bonovela.com');
 
   // Genre tabs used by Discover, Rank and Categories.
-  static const List<String> genres = ['Werewolf', 'Romance', 'Mafia', 'Fantasy', 'LGBTQ+'];
+  static const List<String> genres = ['Werewolf', 'Romance', 'Mafia'];
 
   // Author rules; the backend enforces the same numbers (settings.BONOVELA).
   static const int synopsisMinWords = 50;

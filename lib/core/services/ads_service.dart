@@ -4,6 +4,7 @@ import '../../config/local_storage.dart';
 import '../../config/routes.dart';
 import '../api/api_client.dart';
 import '../constants/app_constants.dart';
+import 'account_service.dart';
 
 /// A Marketing banner shown as a pop-up or open-screen ad.
 class AdBanner {
@@ -60,14 +61,20 @@ class AdBanner {
   );
 }
 
-/// Banners set up by Marketing: pop-up and open-screen ads (each shown once
-/// per device) and the Discover and FREE tab carousels.
+/// Banners set up by Marketing: the open-screen ad (once per device), the
+/// pop-up ad (up to [popupPerDay] times a day per reader until it expires)
+/// and the Discover and FREE tab carousels.
 class AdsService extends GetxService {
   static const splash = 'splash';
   static const popup = 'popup';
   static const freeTab = 'free';
   static const discover = 'discover';
   static const _kSeen = 'seen_ads';
+  static const _kPopupViews = 'popup_views';
+  static const popupPerDay = 3;
+
+  /// Least time between two showings of the pop-up.
+  static const popupGap = Duration(hours: 1);
 
   LocalStorage get _storage => Get.find<LocalStorage>();
   ApiClient? get _api => Get.isRegistered<ApiClient>() ? Get.find<ApiClient>() : null;
@@ -109,6 +116,50 @@ class AdsService extends GetxService {
   }
 
   void markSeen(AdBanner ad) => _storage.write(_kSeen, [..._seen, ad.id]);
+
+  // ── Pop-up: up to [popupPerDay] times a day per reader ─────────────────────
+  String get _reader {
+    final user = Get.isRegistered<AccountService>() ? Get.find<AccountService>().user.value : null;
+    return user?.id ?? 'guest';
+  }
+
+  String get _today {
+    final d = DateTime.now();
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  /// {"date": "2026-12-21", "reader": "42", "last": ISO time, "views": {adId: count}} — today only.
+  Map<String, dynamic> get _popupViews {
+    final raw = _storage.read<Map>(_kPopupViews);
+    final m = raw == null ? <String, dynamic>{} : Map<String, dynamic>.from(raw);
+    if (m['date'] != _today || m['reader'] != _reader) {
+      return {'date': _today, 'reader': _reader, 'last': '', 'views': <String, dynamic>{}};
+    }
+    return m;
+  }
+
+  /// The first live pop-up this reader has seen fewer than [popupPerDay] times
+  /// today, at least [popupGap] after the last showing; null otherwise.
+  /// Expired pop-ups aren't sent by the server, so they stop by themselves.
+  Future<AdBanner?> nextPopup() async {
+    final api = _api;
+    if (!enabled || api == null) return null;
+    final views = _popupViews;
+    final last = DateTime.tryParse(views['last']?.toString() ?? '');
+    if (last != null && DateTime.now().difference(last) < popupGap) return null;
+    final counts = Map<String, dynamic>.from(views['views'] as Map);
+    for (final ad in await banners(popup)) {
+      if (((counts[ad.id] as num?) ?? 0) < popupPerDay) return ad;
+    }
+    return null;
+  }
+
+  void markPopupShown(AdBanner ad) {
+    final views = _popupViews;
+    final counts = Map<String, dynamic>.from(views['views'] as Map);
+    counts[ad.id] = ((counts[ad.id] as num?) ?? 0) + 1;
+    _storage.write(_kPopupViews, {...views, 'views': counts, 'last': DateTime.now().toIso8601String()});
+  }
 
   /// "View More": count the click and go where the ad points.
   void open(AdBanner ad) {

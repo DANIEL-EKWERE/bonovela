@@ -47,6 +47,7 @@ class AppIcons {
   static const IconData list = PhosphorIconsRegular.listBullets;
   static const IconData send = PhosphorIconsFill.paperPlaneTilt;
   static const IconData share = PhosphorIconsRegular.shareNetwork;
+  static const IconData copy = PhosphorIconsRegular.copy;
   static const IconData delete = PhosphorIconsRegular.trash;
   static const IconData flag = PhosphorIconsRegular.flag;
   static const IconData block = PhosphorIconsRegular.prohibit;

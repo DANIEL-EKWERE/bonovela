@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../api/api_client.dart';
 import '../models/book_model.dart';
 import '../models/chapter_model.dart';
+import '../models/comment_model.dart';
 import '../models/feed_section.dart';
 import '../services/account_service.dart';
 import 'book_repository.dart';
@@ -47,6 +48,32 @@ class ApiBookRepository implements BookRepository {
   Future<List<FeedSection>> getDiscoverFeed(String tab) async {
     final data = await _api.get('books/discover/', {'tab': tab}) as List;
     return data.map((e) => FeedSection.fromJson(Map<String, dynamic>.from(e))).toList();
+  }
+
+  @override
+  Future<List<CommentModel>> getComments(String bookId) async {
+    final data = await _api.get('books/$bookId/reviews/');
+    final rows = data is Map ? (data['results'] as List? ?? []) : (data as List);
+    return rows.map((e) => CommentModel.fromApi(Map<String, dynamic>.from(e as Map))).toList();
+  }
+
+  @override
+  Future<String?> postComment(String bookId, {required int stars, required String text}) async {
+    try {
+      await _api.post('books/$bookId/reviews/', {'stars': stars, 'text': text});
+      return null;
+    } on ApiException catch (e) {
+      return e.status == 401 ? 'Sign in to comment.' : e.message;
+    } catch (_) {
+      return "Couldn't reach Bonovela. Check your connection.";
+    }
+  }
+
+  @override
+  Future<void> likeComment(String commentId) async {
+    try {
+      await _api.post('reviews/$commentId/like/');
+    } catch (_) {}
   }
 
   @override
