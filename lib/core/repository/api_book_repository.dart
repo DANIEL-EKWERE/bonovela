@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../api/api_client.dart';
+import '../models/author_models.dart';
 import '../models/book_model.dart';
 import '../models/chapter_model.dart';
 import '../models/comment_model.dart';
@@ -99,9 +100,21 @@ class ApiBookRepository implements BookRepository {
   Future<List<BookModel>> getShorts({String? genre}) => _list({'short': '1', 'genre': genre ?? ''});
 
   @override
+  Future<AuthorProfile?> getAuthor(String name, {String authorId = ''}) async {
+    final account = Get.isRegistered<AccountService>() ? Get.find<AccountService>() : null;
+    final id = authorId.isNotEmpty ? authorId : account?.authorIdOf(name);
+    if (id == null || id.isEmpty) return null;
+    final a = AuthorProfile.fromJson(await _api.get('authors/$id/') as Map);
+    account?.rememberAuthor(a.name, a.id);
+    return a;
+  }
+
+  @override
   Future<BookModel?> getBook(String id) async {
     try {
-      return BookModel.fromJson(Map<String, dynamic>.from(await _api.get('books/$id/')));
+      final j = Map<String, dynamic>.from(await _api.get('books/$id/'));
+      _books([j]);
+      return BookModel.fromJson(j);
     } on ApiException catch (e) {
       if (e.status == 404) return null;
       rethrow;

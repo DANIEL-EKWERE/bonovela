@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../../config/local_storage.dart';
 import '../../../config/routes.dart';
+import '../../../core/models/author_models.dart';
 import '../../../core/models/book_model.dart';
 import '../../../core/models/chapter_model.dart';
 import '../../../core/models/comment_model.dart';
@@ -26,6 +27,10 @@ class BookDetailController extends GetxController {
   final RxList<ChapterModel> chapters = <ChapterModel>[].obs;
   final RxBool isLoading = true.obs;
   final RxBool synopsisExpanded = false.obs;
+
+  /// The real author (followers, stories) and the opening of Chapter 1.
+  final Rxn<AuthorProfile> author = Rxn<AuthorProfile>();
+  final RxString preview = ''.obs;
 
   /// Fades the app bar title in once the header scrolls away.
   final scrollController = ScrollController();
@@ -54,13 +59,41 @@ class BookDetailController extends GetxController {
     isLoading.value = true;
     final b = await _repo.getBook(bookId);
     book.value = b;
+    _giftedBefore = _account.transactions.any(_isMyGift);
     if (b != null) {
       final results = await Future.wait([_repo.getRelated(b), _repo.getChapters(bookId)]);
       related.assignAll(results[0] as List<BookModel>);
       chapters.assignAll(results[1] as List<ChapterModel>);
       loadComments();
+      _loadAuthor(b);
+      _loadPreview();
     }
     isLoading.value = false;
+  }
+
+  Future<void> _loadAuthor(BookModel b) async {
+    try {
+      final a = await _repo.getAuthor(b.author, authorId: b.authorId);
+      author.value = a;
+      // Keep the follow button in step with the server.
+      if (a != null && a.isFollowing && !_account.isFollowing(b.author)) _account.following.add(b.author);
+    } catch (_) {}
+  }
+
+  /// First paragraphs of Chapter 1 (always free) for the preview card.
+  Future<void> _loadPreview() async {
+    try {
+      final ch = await _repo.getChapter(bookId, 1);
+      preview.value = ch.content.trim().split(RegExp(r'\n\s*\n')).take(4).join('\n\n');
+    } catch (_) {}
+  }
+
+  /// Server count, counting this reader's follow tap before the next refresh.
+  int get authorFollowers {
+    final a = author.value;
+    if (a == null) return 0;
+    final now = followingAuthor;
+    return a.followers + (now && !a.isFollowing ? 1 : 0) - (!now && a.isFollowing ? 1 : 0);
   }
 
   void toggleShelf() {
@@ -100,8 +133,12 @@ class BookDetailController extends GetxController {
   }
 
   // ── Support (gifting) ─────────────────────────────────────────────────────
-  /// Mock count of readers who gifted, plus you once you do.
-  int get supporters => 12 + (book.value?.coverSeed ?? 0) % 80 + (_account.transactions.any(_isMyGift) ? 1 : 0);
+  /// Readers who gifted this book (from Bonovela), plus you if you send
+  /// your first gift while the page is open.
+  int get supporters =>
+      (book.value?.supporters ?? 0) + (!_giftedBefore && _account.transactions.any(_isMyGift) ? 1 : 0);
+
+  bool _giftedBefore = false;
 
   bool _isMyGift(WalletTransaction t) => t.kind == TxKind.gift && t.bookId == bookId;
 

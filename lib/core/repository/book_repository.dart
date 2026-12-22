@@ -1,3 +1,4 @@
+import '../models/author_models.dart';
 import '../models/book_model.dart';
 import '../models/chapter_model.dart';
 import '../models/comment_model.dart';
@@ -59,6 +60,9 @@ abstract class BookRepository {
   /// A single chapter with content. Locked chapters come back with empty
   /// content until unlocked.
   Future<ChapterModel> getChapter(String bookId, int number);
+
+  /// An author's public profile (followers, bio, books); null if unknown.
+  Future<AuthorProfile?> getAuthor(String name, {String authorId = ''});
 
   /// Spends coins to unlock a chapter. Returns the unlocked chapter, or null
   /// when the balance is too low.

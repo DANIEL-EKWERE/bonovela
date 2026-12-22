@@ -434,6 +434,8 @@ class AccountService extends GetxService {
     if (name.isNotEmpty && id.isNotEmpty) _authorIds[name] = id;
   }
 
+  String? authorIdOf(String name) => _authorIds[name];
+
   Future<void>? _syncing;
 
   Future<void> syncAccount() => _syncing ??= _syncAccount().whenComplete(() => _syncing = null);

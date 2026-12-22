@@ -164,16 +164,21 @@ class _GiftTab extends GetView<TipController> {
               // Fixed height fits emoji + name + price at any width.
               mainAxisExtent: 124,
             ),
-            itemBuilder: (_, i) {
+            // Grid tiles build lazily, outside the sheet's Obx: each tile
+            // watches the selection itself so the highlight moves.
+            itemBuilder: (_, i) => Obx(() {
               final g = c.gifts[i];
               final selected = c.giftIndex.value == i;
               return GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () => c.selectGift(i),
                 child: Stack(
                   clipBehavior: Clip.none,
+                  fit: StackFit.expand,
                   children: [
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 150),
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: selected ? AppColors.blush : AppColors.surface,
                         borderRadius: BorderRadius.circular(12),
@@ -200,7 +205,7 @@ class _GiftTab extends GetView<TipController> {
                   ],
                 ),
               );
-            },
+            }),
           ),
           const SizedBox(height: 18),
           GradientButton(

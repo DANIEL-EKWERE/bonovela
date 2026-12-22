@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../config/local_storage.dart';
 import '../constants/app_constants.dart';
 import '../data/mock_data.dart';
+import '../models/author_models.dart';
 import '../models/book_model.dart';
 import '../models/chapter_model.dart';
 import '../models/comment_model.dart';
@@ -247,6 +248,18 @@ class MockBookRepository implements BookRepository {
     await Future.delayed(_latency);
     final book = MockData.books.firstWhere((b) => b.id == bookId);
     return List.generate(book.chapterCount, (i) => _chapter(book, i + 1));
+  }
+
+  @override
+  Future<AuthorProfile?> getAuthor(String name, {String authorId = ''}) async {
+    await Future.delayed(_latency);
+    return AuthorProfile(
+      id: name,
+      name: name,
+      about: MockData.bioOf(name),
+      followers: MockData.followersOf(name),
+      books: MockData.booksBy(name),
+    );
   }
 
   @override

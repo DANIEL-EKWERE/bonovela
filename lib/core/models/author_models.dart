@@ -1,4 +1,5 @@
 import '../constants/app_constants.dart';
+import 'book_model.dart';
 
 enum ChapterStatus { draft, published, trash }
 
@@ -329,4 +330,34 @@ class AuthorComment {
     this.likes = 0,
     List<String>? replies,
   }) : replies = replies ?? [];
+}
+
+/// An author's public page: real follower count, bio and live books.
+class AuthorProfile {
+  final String id;
+  final String name;
+  final String about;
+  final int followers;
+  final bool isFollowing;
+  final List<BookModel> books;
+
+  const AuthorProfile({
+    required this.id,
+    required this.name,
+    this.about = '',
+    this.followers = 0,
+    this.isFollowing = false,
+    this.books = const [],
+  });
+
+  int get reads => books.fold(0, (s, b) => s + b.views);
+
+  factory AuthorProfile.fromJson(Map j) => AuthorProfile(
+    id: j['id'].toString(),
+    name: j['name']?.toString() ?? '',
+    about: j['about']?.toString() ?? '',
+    followers: (j['followers'] as num?)?.toInt() ?? 0,
+    isFollowing: j['is_following'] == true,
+    books: [for (final b in (j['books'] as List? ?? []).cast<Map>()) BookModel.fromJson(Map<String, dynamic>.from(b))],
+  );
 }

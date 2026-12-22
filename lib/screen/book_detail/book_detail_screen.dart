@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/constants/app_colors.dart';
-import '../../core/data/mock_data.dart';
 import '../../core/models/book_model.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/book_cover.dart';
@@ -69,13 +68,12 @@ class BookDetailScreen extends GetView<BookDetailController> {
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                 child: Column(
                   children: [
-                    _StatsCard(book: book),
+                    _StatsCard(book: book, bookId: bookId),
                     _SynopsisCard(book: book, bookId: bookId),
                     _SupportCard(bookId: bookId),
-                    _AuthorCard(book: book, bookId: bookId),
-                    if (controller.related.isNotEmpty) _RelatedCard(books: controller.related),
                     _CommentsCard(bookId: bookId),
                     _PreviewCard(book: book, bookId: bookId),
+                    if (controller.related.isNotEmpty) _RelatedCard(books: controller.related),
                   ],
                 ),
               ),
@@ -87,6 +85,9 @@ class BookDetailScreen extends GetView<BookDetailController> {
     });
   }
 }
+
+/// Bonovela's light purple for the book page strips (views/author, chapters).
+const _lightPurple = Color(0xFFEFE3FA);
 
 class _Card extends StatelessWidget {
   final Widget child;
@@ -113,7 +114,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
-    // Purple, with the book's own cover blurred behind (like the website).
+    // A purple reflection of the book's own cover (like the website).
     return Stack(
       children: [
         Positioned.fill(
@@ -130,10 +131,11 @@ class _Header extends StatelessWidget {
         if (book.coverUrl.isNotEmpty)
           Positioned.fill(
             child: ClipRect(
-              child: Opacity(
-                opacity: 0.45,
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                child: ColorFiltered(
+                  // Keeps the cover's light and shade, recoloured purple.
+                  colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.color),
                   child: CachedNetworkImage(
                     imageUrl: book.coverUrl,
                     fit: BoxFit.cover,
@@ -149,7 +151,11 @@ class _Header extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [const Color(0xFF3E1F5C).withValues(alpha: .35), AppColors.plum.withValues(alpha: .55)],
+                colors: [
+                  AppColors.plum.withValues(alpha: .45),
+                  AppColors.plum.withValues(alpha: .25),
+                  AppColors.plum.withValues(alpha: .55),
+                ],
               ),
             ),
           ),
@@ -178,13 +184,18 @@ class _Header extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(book.author, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                    Text(
-                      'Language: English | ${book.ageRating}+',
-                      style: const TextStyle(color: Colors.white70, fontSize: 13),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _HeaderTag('${book.ageRating}+'),
+                        _HeaderTag(book.isCompleted ? 'Completed' : 'Ongoing'),
+                      ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     Text(
-                      '${Fmt.compact(book.wordCount)} Words | ${book.isCompleted ? 'Completed' : 'Ongoing'}',
+                      '${Fmt.compact(book.wordCount)} Words',
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                     ),
                   ],
@@ -198,32 +209,122 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _StatsCard extends StatelessWidget {
-  final BookModel book;
+/// Small see-through pill on the purple header (18+, Ongoing).
+class _HeaderTag extends StatelessWidget {
+  final String label;
 
-  const _StatsCard({required this.book});
+  const _HeaderTag(this.label);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .18),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: Colors.white38),
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+    ),
+  );
+}
+
+/// Light purple strip: views on the left, about the author on the right.
+class _StatsCard extends GetView<BookDetailController> {
+  final BookModel book;
+  final String bookId;
+
+  const _StatsCard({required this.book, required this.bookId});
+
+  @override
+  String? get tag => bookId;
 
   @override
   Widget build(BuildContext context) {
-    return _Card(
-      child: Row(
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(Fmt.compact(book.views), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-              const Text('Views', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            ],
-          ),
-          const Spacer(),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              RatingStars(rating: book.rating, size: 16),
-              const Text('Rating', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            ],
-          ),
-        ],
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: _lightPurple, borderRadius: BorderRadius.circular(12)),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(Fmt.compact(book.views), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                const Text('Views', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              ],
+            ),
+            VerticalDivider(width: 28, color: AppColors.primary.withValues(alpha: .25)),
+            Expanded(
+              child: InkWell(
+                onTap: controller.openAuthor,
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: AppColors.plum,
+                      child: Text(
+                        book.author.isEmpty ? '?' : book.author[0],
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'About the Author',
+                            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          ),
+                          Text(
+                            book.author,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          Obx(() {
+                            final a = controller.author.value;
+                            if (a == null) return const SizedBox.shrink();
+                            final count = a.books.length;
+                            return Text(
+                              '$count ${count == 1 ? 'Story' : 'Stories'} | ${Fmt.compact(controller.authorFollowers)} Followers',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                    Obx(
+                      () => controller.followingAuthor
+                          ? TextButton(
+                              onPressed: controller.toggleFollowAuthor,
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.textSecondary,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              child: const Text('Following', style: TextStyle(fontSize: 12)),
+                            )
+                          : GradientButton(
+                              label: 'Follow',
+                              height: 28,
+                              fontSize: 12,
+                              onTap: controller.toggleFollowAuthor,
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -263,88 +364,27 @@ class _SynopsisCard extends GetView<BookDetailController> {
               for (final t in [book.genre, ...book.tags]) TagChip(t),
             ],
           ),
-          const Divider(height: 24),
+          const SizedBox(height: 14),
           InkWell(
             onTap: () => showChapterList(context, controller),
-            child: Row(
-              children: [
-                Text(
-                  '${book.chapterCount} Chapters',
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-                ),
-                const Spacer(),
-                Text(
-                  book.isCompleted ? 'Completed' : 'Updated ${Fmt.ago(book.updatedAt)}',
-                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                ),
-                const Icon(AppIcons.chevronRight, color: AppColors.textHint),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AuthorCard extends GetView<BookDetailController> {
-  final BookModel book;
-  final String bookId;
-
-  const _AuthorCard({required this.book, required this.bookId});
-
-  @override
-  String? get tag => bookId;
-
-  @override
-  Widget build(BuildContext context) {
-    final count = MockData.booksBy(book.author).length;
-    return _Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('About the Author', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-          const SizedBox(height: 12),
-          InkWell(
-            onTap: controller.openAuthor,
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: AppColors.plum,
-                  child: Text(
-                    book.author[0],
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+            borderRadius: BorderRadius.circular(10),
+            child: Ink(
+              padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+              decoration: BoxDecoration(color: _lightPurple, borderRadius: BorderRadius.circular(10)),
+              child: Row(
+                children: [
+                  Text(
+                    '${book.chapterCount} Chapters',
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(book.author, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text(
-                        '$count ${count == 1 ? 'Story' : 'Stories'} | Followers ${Fmt.compact(MockData.followersOf(book.author))}',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                      ),
-                    ],
+                  const Spacer(),
+                  Text(
+                    book.isCompleted ? 'Completed' : 'Updated ${Fmt.ago(book.updatedAt)}',
+                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
                   ),
-                ),
-                Obx(
-                  () => controller.followingAuthor
-                      ? OutlinedButton(
-                          onPressed: controller.toggleFollowAuthor,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.textSecondary,
-                            side: const BorderSide(color: AppColors.divider),
-                            shape: const StadiumBorder(),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          child: const Text('Following'),
-                        )
-                      : GradientButton(label: 'Follow', height: 32, fontSize: 13, onTap: controller.toggleFollowAuthor),
-                ),
-              ],
+                  const Icon(AppIcons.chevronRight, color: AppColors.textHint),
+                ],
+              ),
             ),
           ),
         ],
@@ -367,7 +407,7 @@ class _SupportCard extends GetView<BookDetailController> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Support', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          const Text('Gift', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -375,18 +415,14 @@ class _SupportCard extends GetView<BookDetailController> {
               const SizedBox(width: 6),
               Expanded(
                 child: Obx(
-                  () => Text(
-                    '${controller.supporters} readers supported this book',
-                    style: const TextStyle(fontSize: 14),
-                  ),
+                  () => Text(switch (controller.supporters) {
+                    0 => 'Be the first to send this book a gift',
+                    1 => '1 reader sent a gift to this book',
+                    final n => '${Fmt.compact(n)} readers sent gifts to this book',
+                  }, style: const TextStyle(fontSize: 14)),
                 ),
               ),
-              GradientButton(
-                label: 'Support Book',
-                height: 32,
-                fontSize: 13,
-                onTap: () => showTipSheet(context, bookId),
-              ),
+              GradientButton(label: 'Gift', height: 32, fontSize: 13, onTap: () => showTipSheet(context, bookId)),
             ],
           ),
         ],
@@ -502,33 +538,37 @@ class _PreviewCard extends GetView<BookDetailController> {
 
   @override
   Widget build(BuildContext context) {
-    final preview = MockData.chapterText(book, 1).split('\n\n').take(4).join('\n\n');
-    return _Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Chapter 1', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-          const SizedBox(height: 10),
-          ShaderMask(
-            shaderCallback: (r) => const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Colors.black, Colors.transparent],
-              stops: [0.6, 1],
-            ).createShader(r),
-            blendMode: BlendMode.dstIn,
-            child: Text(preview, style: const TextStyle(fontSize: 15, height: 1.6)),
-          ),
-          Center(
-            child: TextButton.icon(
-              onPressed: () => controller.read(1),
-              icon: const Icon(AppIcons.readMore, color: AppColors.primary),
-              label: const Text('Read more', style: TextStyle(color: AppColors.primary)),
+    return Obx(() {
+      final preview = controller.preview.value;
+      // Nothing to show until the real Chapter 1 has loaded.
+      if (preview.isEmpty) return const SizedBox.shrink();
+      return _Card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Chapter 1', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            const SizedBox(height: 10),
+            ShaderMask(
+              shaderCallback: (r) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.black, Colors.transparent],
+                stops: [0.6, 1],
+              ).createShader(r),
+              blendMode: BlendMode.dstIn,
+              child: Text(preview, style: const TextStyle(fontSize: 15, height: 1.6)),
             ),
-          ),
-        ],
-      ),
-    );
+            Center(
+              child: TextButton.icon(
+                onPressed: () => controller.read(1),
+                icon: const Icon(AppIcons.readMore, color: AppColors.primary),
+                label: const Text('Read more', style: TextStyle(color: AppColors.primary)),
+              ),
+            ),
+          ],
+        ),
+      );
+    });
   }
 }
 
