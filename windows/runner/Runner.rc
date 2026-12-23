@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.bonovela.app" "\0"
-            VALUE "FileDescription", "bonovela" "\0"
+            VALUE "FileDescription", "Bonovela" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "bonovela" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.bonovela.app. All rights reserved." "\0"
             VALUE "OriginalFilename", "bonovela.exe" "\0"
-            VALUE "ProductName", "bonovela" "\0"
+            VALUE "ProductName", "Bonovela" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

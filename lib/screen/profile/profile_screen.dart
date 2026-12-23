@@ -8,6 +8,12 @@ import '../../widgets/ui_kit.dart';
 import 'controller/profile_controller.dart';
 import '../../core/constants/app_icons.dart';
 
+// Profile colours: light purple menu, light pink wallet, gold membership.
+const _lightPurple = Color(0xFFEFE3FA);
+const _lightPink = Color(0xFFFFE4F0);
+const _goldInk = Color(0xFF4A3200);
+const _goldInkSoft = Color(0xFF6B4A06);
+
 class ProfileScreen extends GetView<ProfileController> {
   const ProfileScreen({super.key});
 
@@ -159,6 +165,7 @@ class _WalletCard extends GetView<ProfileController> {
 
     return WhiteCard(
       margin: EdgeInsets.zero,
+      color: _lightPink,
       child: Column(
         children: [
           InkWell(
@@ -198,18 +205,15 @@ class _SubscriptionBanner extends GetView<ProfileController> {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () => controller.open(AppRoutes.subscription),
-      child: Container(
+      child: Shine(
+        colors: Shine.gold,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [AppColors.plum, AppColors.plumLight]),
-          borderRadius: BorderRadius.circular(12),
-        ),
         child: Obx(() {
           controller.user.value; // rebuild on login/logout
           final plus = controller.isPlus;
           return Row(
             children: [
-              const Icon(AppIcons.diamondFill, color: AppColors.blushDeep),
+              const Icon(AppIcons.diamondFill, color: Colors.white),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -217,21 +221,21 @@ class _SubscriptionBanner extends GetView<ProfileController> {
                   children: [
                     Text(
                       plus ? 'Short Story Membership · Active' : 'Short Story Membership',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
+                      style: const TextStyle(color: _goldInk, fontWeight: FontWeight.w700, fontSize: 15),
                     ),
                     const Text(
                       'Unlimited reading of all short stories',
-                      style: TextStyle(color: AppColors.blushDeep, fontSize: 12),
+                      style: TextStyle(color: _goldInkSoft, fontSize: 12),
                     ),
                   ],
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: _goldInk, borderRadius: BorderRadius.circular(16)),
                 child: Text(
                   plus ? 'VIEW' : 'GO',
-                  style: const TextStyle(color: AppColors.plum, fontWeight: FontWeight.w700, fontSize: 13),
+                  style: const TextStyle(color: Color(0xFFFFE9A6), fontWeight: FontWeight.w700, fontSize: 13),
                 ),
               ),
             ],
@@ -246,8 +250,9 @@ class _Menu extends GetView<ProfileController> {
   @override
   Widget build(BuildContext context) {
     return WhiteCard(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.symmetric(vertical: 4),
       margin: EdgeInsets.zero,
+      color: _lightPurple,
       child: Obx(
         () => Column(
           children: [
@@ -262,23 +267,32 @@ class _Menu extends GetView<ProfileController> {
               title: 'Author Center',
               onTap: () => controller.openAuthed(AppRoutes.authorCenter),
             ),
-            MenuTile(
-              icon: AppIcons.gift,
-              title: 'Earn Rewards',
-              trailing: const Icon(AppIcons.redeem, color: AppColors.primary, size: 20),
-              onTap: () => controller.open(AppRoutes.rewards),
+            Shine(
+              colors: Shine.pink,
+              margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              child: MenuTile(
+                icon: AppIcons.gift,
+                iconColor: const Color(0xFFC2185B),
+                title: 'Earn Rewards',
+                trailing: const Icon(AppIcons.redeem, color: Color(0xFFC2185B), size: 20),
+                onTap: () => controller.open(AppRoutes.rewards),
+              ),
             ),
             MenuTile(
               icon: AppIcons.exchange,
               title: 'Exchange',
               onTap: () => controller.openAuthed(AppRoutes.exchange),
             ),
-            MenuTile(
-              icon: AppIcons.ticket,
-              iconColor: AppColors.voucher,
-              title: 'Vouchers',
-              value: '${controller.vouchers.value}',
-              onTap: () => controller.open(AppRoutes.vouchers),
+            Shine(
+              colors: Shine.lightGold,
+              margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              child: MenuTile(
+                icon: AppIcons.ticket,
+                iconColor: const Color(0xFFB8860B),
+                title: 'Vouchers',
+                value: '${controller.vouchers.value}',
+                onTap: () => controller.open(AppRoutes.vouchers),
+              ),
             ),
             MenuTile(icon: AppIcons.history, title: 'Viewed', onTap: controller.openViewed),
             MenuTile(

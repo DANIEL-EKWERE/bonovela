@@ -61,11 +61,15 @@ class WhiteCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry margin;
 
+  /// Card colour (white unless a screen gives it its own tint).
+  final Color color;
+
   const WhiteCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.margin = const EdgeInsets.only(bottom: 12),
+    this.color = Colors.white,
   });
 
   @override
@@ -73,8 +77,86 @@ class WhiteCard extends StatelessWidget {
     width: double.infinity,
     margin: margin,
     padding: padding,
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
     child: child,
+  );
+}
+
+/// Metallic finish: [colors] as a diagonal gradient with a soft light that
+/// sweeps across every few seconds (the "shining" gold and pink).
+class Shine extends StatefulWidget {
+  final Widget child;
+  final List<Color> colors;
+  final BorderRadius borderRadius;
+  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? margin;
+
+  const Shine({
+    super.key,
+    required this.child,
+    required this.colors,
+    this.borderRadius = const BorderRadius.all(Radius.circular(12)),
+    this.padding,
+    this.margin,
+  });
+
+  static const gold = [Color(0xFFB8860B), Color(0xFFE9C25A), Color(0xFFFFF1B0), Color(0xFFD4A537), Color(0xFFB07D12)];
+  static const lightGold = [Color(0xFFFFF4D2), Color(0xFFFFE7A3), Color(0xFFFFFAE8), Color(0xFFFBE3A0)];
+  static const pink = [Color(0xFFFFD1E6), Color(0xFFFFA6CE), Color(0xFFFFE6F2), Color(0xFFFF9CC8)];
+
+  @override
+  State<Shine> createState() => _ShineState();
+}
+
+class _ShineState extends State<Shine> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: widget.margin,
+    decoration: BoxDecoration(
+      borderRadius: widget.borderRadius,
+      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: widget.colors),
+    ),
+    child: ClipRRect(
+      borderRadius: widget.borderRadius,
+      child: Stack(
+        children: [
+          Padding(padding: widget.padding ?? EdgeInsets.zero, child: widget.child),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _c,
+                builder: (_, _) {
+                  // The light crosses in the first 40% of each cycle, then rests.
+                  final t = (_c.value / .4).clamp(0.0, 1.0);
+                  final x = -1.6 + 3.2 * t;
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment(x - .5, -1),
+                        end: Alignment(x + .5, 1),
+                        colors: [
+                          Colors.white.withValues(alpha: 0),
+                          Colors.white.withValues(alpha: .45),
+                          Colors.white.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 }
 

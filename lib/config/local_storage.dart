@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
@@ -34,6 +36,17 @@ class LocalStorage extends GetxService {
 
   /// Reading history, newest first.
   final RxList<ReadProgress> history = <ReadProgress>[].obs;
+
+  /// Random id made on first launch and kept for this install.
+  String get deviceId {
+    var id = _box.read<String>('device_id');
+    if (id == null) {
+      final r = Random.secure();
+      id = List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+      _box.write('device_id', id);
+    }
+    return id;
+  }
 
   Future<LocalStorage> init() async {
     await GetStorage.init();

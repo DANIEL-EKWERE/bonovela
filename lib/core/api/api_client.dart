@@ -36,7 +36,10 @@ class ApiClient {
   final http.Client _http;
   final TokenStore? tokens;
 
-  ApiClient({String? baseUrl, http.Client? client, this.tokens})
+  /// This install's id, so a book counts one view per device for guests.
+  final String? deviceId;
+
+  ApiClient({String? baseUrl, http.Client? client, this.tokens, this.deviceId})
     : baseUrl = (baseUrl ?? AppConstants.apiUrl).replaceAll(RegExp(r'/+$'), ''),
       _http = client ?? http.Client();
 
@@ -54,6 +57,7 @@ class ApiClient {
     'Accept': 'application/json',
     if (json) 'Content-Type': 'application/json',
     if (tokens?.access != null) 'Authorization': 'Bearer ${tokens!.access}',
+    'X-Device-Id': ?deviceId,
   };
 
   Future<dynamic> get(String path, [Map<String, String>? query]) =>

@@ -23,7 +23,9 @@ Future<void> main() async {
   final storage = await Get.putAsync<LocalStorage>(() => LocalStorage().init(), permanent: true);
   // The backend client exists only when there is a backend; services fall
   // back to sample data without it.
-  final api = AppConstants.apiUrl.isEmpty ? null : Get.put(ApiClient(tokens: StorageTokens(storage)), permanent: true);
+  final api = AppConstants.apiUrl.isEmpty
+      ? null
+      : Get.put(ApiClient(tokens: StorageTokens(storage), deviceId: storage.deviceId), permanent: true);
   if (api != null) {
     storage.onShelfChanged = (bookId, on) {
       if (!api.signedIn) return;

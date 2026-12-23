@@ -181,7 +181,7 @@ class _Hero extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Text(
-                'bonovela',
+                'Bonovela',
                 style: TextStyle(
                   color: white,
                   fontSize: 36,
