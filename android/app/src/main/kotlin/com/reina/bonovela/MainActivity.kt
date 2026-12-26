@@ -1,4 +1,4 @@
-package com.bonovela.app.bonovela
+package com.reina.bonovela
 
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
