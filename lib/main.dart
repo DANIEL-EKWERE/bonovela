@@ -15,11 +15,14 @@ import 'core/services/account_service.dart';
 import 'core/services/ads_service.dart';
 import 'core/services/author_service.dart';
 import 'core/services/drama_service.dart';
+import 'core/services/firebase_service.dart';
 import 'core/services/store_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Firebase (push + analytics). Runs without it until `flutterfire configure`.
+  await Get.putAsync<FirebaseService>(() => FirebaseService().init(), permanent: true);
   final storage = await Get.putAsync<LocalStorage>(() => LocalStorage().init(), permanent: true);
   // The backend client exists only when there is a backend; services fall
   // back to sample data without it.
@@ -63,6 +66,7 @@ class BonovelaApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       initialRoute: AppRoutes.splash,
       getPages: AppRoutes.pages,
+      navigatorObservers: Get.isRegistered<FirebaseService>() ? Get.find<FirebaseService>().observers : const [],
     );
   }
 }

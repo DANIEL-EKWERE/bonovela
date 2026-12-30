@@ -4,14 +4,18 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 import 'package:get/get.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../config/local_storage.dart';
 import '../../widgets/ui_kit.dart';
 import '../api/api_client.dart';
+import '../constants/app_constants.dart';
 import '../models/comment_model.dart';
 import '../models/inbox_message.dart';
 import '../models/user_model.dart';
 import '../models/wallet_models.dart';
+import 'firebase_service.dart';
+import 'store_service.dart';
 
 /// Mock account: user, wallet, bonus, vouchers, rewards, subscription, follows,
 /// inbox and app settings. Everything is kept on the device through
@@ -275,16 +279,58 @@ class AccountService extends GetxService {
     }
   }
 
-  void _signedIn(Map tokensAndUser) {
+  void _signedIn(Map tokensAndUser, {String provider = 'email'}) {
     _api!.tokens!.save(access: tokensAndUser['access'] as String, refresh: tokensAndUser['refresh'] as String?);
-    _setUser(UserModel.fromApi(tokensAndUser['user'] as Map));
+    _setUser(UserModel.fromApi(tokensAndUser['user'] as Map), provider: provider);
   }
 
-  void _setUser(UserModel u) {
+  void _setUser(UserModel u, {String provider = 'email'}) {
     user.value = u;
-    lastAccount.value = {'email': u.email, 'name': u.name, 'provider': 'email'};
+    lastAccount.value = {'email': u.email, 'name': u.name, 'provider': provider};
     _save();
     syncAccount();
+    // Purchases follow the account (RevenueCat app user ID = Bonovela user ID).
+    if (Get.isRegistered<StoreService>()) Get.find<StoreService>().logIn(u.id);
+    // Link this phone's push token to the account.
+    if (Get.isRegistered<FirebaseService>()) Get.find<FirebaseService>().registerDevice();
+  }
+
+  // ── Google Sign-In (same flow as NoveluX: google_sign_in 7 + backend) ──────
+  bool _googleReady = false;
+
+  Future<void> _initGoogle() async {
+    if (_googleReady) return;
+    await GoogleSignIn.instance.initialize(serverClientId: AppConstants.googleServerClientId);
+    _googleReady = true;
+  }
+
+  /// Signs in with Google: Google gives an ID token, Bonovela's server checks
+  /// it (`/api/auth/google/`) and signs in or creates the account.
+  /// Returns null on success, '' when the person cancelled, otherwise the
+  /// error to show.
+  Future<String?> signInWithGoogle({String referralCode = ''}) async {
+    final api = _api;
+    if (api == null) return socialLogin('Google'); // sample-data builds
+    if (AppConstants.googleServerClientId.isEmpty) {
+      return 'Google sign-in is not set up in this build yet. Continue with email.';
+    }
+    try {
+      await _initGoogle();
+      final account = await GoogleSignIn.instance.authenticate(scopeHint: const ['email']);
+      final idToken = account.authentication.idToken;
+      if (idToken == null) return 'Google sign-in failed (no ID token). Please try again.';
+      final r = await api.post('auth/google/', {
+        'id_token': idToken,
+        if (referralCode.trim().isNotEmpty) 'referral_code': referralCode.trim(),
+      }) as Map;
+      _signedIn(r, provider: 'Google');
+      return null;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return '';
+      return 'Google sign-in error: ${e.description ?? e.code.name}';
+    } catch (e) {
+      return _apiError(e);
+    }
   }
 
   /// Refreshes the profile from the server (role, pen name…) after launch.
@@ -384,6 +430,9 @@ class AccountService extends GetxService {
 
   void logout() {
     final wasOnline = _online;
+    if (Get.isRegistered<FirebaseService>()) Get.find<FirebaseService>().unregisterDevice();
+    if (Get.isRegistered<StoreService>()) Get.find<StoreService>().logOut();
+    if (_googleReady) GoogleSignIn.instance.signOut().catchError((_) {});
     _api?.tokens?.clear();
     user.value = null;
     if (wasOnline) {
@@ -399,6 +448,32 @@ class AccountService extends GetxService {
       _recomputeBonus();
     }
     _save();
+  }
+
+  /// Deletes the signed-in account (Google Play requirement). [secret] is the
+  /// password for email accounts, or the word DELETE for Google / Apple /
+  /// Facebook accounts. Returns 'deleted', or 'review' when staff must finish
+  /// (signed books or earnings still owed). Throws [ApiException] on a wrong
+  /// password. Signs out on success.
+  Future<String> deleteAccount(String secret, {String reason = ''}) async {
+    final u = user.value;
+    if (u == null) return 'deleted';
+    final api = _api;
+    var status = 'deleted';
+    if (api != null && api.signedIn) {
+      final r = await api.post('auth/delete-account/', {'password': secret, 'confirm': secret, 'reason': reason});
+      status = (r as Map)['status']?.toString() ?? 'deleted';
+    } else {
+      // Device-only account (sample data mode).
+      final saved = _accounts[u.email.toLowerCase()];
+      if (saved != null && saved['password'] != null && saved['password'] != secret && secret != 'DELETE') {
+        throw const ApiException(400, 'Incorrect password.', code: 'password');
+      }
+      _accounts.remove(u.email.toLowerCase());
+      if (lastAccount.value?['email'] == u.email) lastAccount.value = null;
+    }
+    logout();
+    return status;
   }
 
   void updateProfile({required String name, required String penName, required String about}) {

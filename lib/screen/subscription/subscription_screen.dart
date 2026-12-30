@@ -35,8 +35,7 @@ class SubscriptionScreen extends GetView<SubscriptionController> {
               '2. It does not unlock novel chapters or add coins: novels are unlocked with coins.\n'
               '3. Paid plans renew automatically at the same price for the same term until you cancel.\n'
               '4. Buying while a membership is active adds the new time after the current one ends.\n'
-              '5. You can cancel anytime from your Google Play or App Store account settings.\n'
-              '6. The free 24-hour trial can be used once per account and never charges you.',
+              '5. You can cancel anytime from your Google Play or App Store account settings.',
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.6),
             ),
           ),
@@ -48,25 +47,6 @@ class SubscriptionScreen extends GetView<SubscriptionController> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Obx(
-                () => controller.trialAvailable.value
-                    ? Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: OutlinedButton(
-                          onPressed: controller.claimTrial,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(46),
-                            side: const BorderSide(color: AppColors.primary),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                          ),
-                          child: const Text(
-                            'FREE TRIAL · 24 hours',
-                            style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
               Obx(() {
                 final price = controller.selected.value?.price ?? '';
                 return GradientButton(

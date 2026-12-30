@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "308211150037",
+    "project_id": "bonovela-5e781",
+    "storage_bucket": "bonovela-5e781.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:308211150037:android:7c3302e2f7c74da037465c",
+        "android_client_info": {
+          "package_name": "com.reina.bonovela"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBHoEPsphrCrmnxj8w4WsTpJPHtId2Qugk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

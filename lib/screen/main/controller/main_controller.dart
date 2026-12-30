@@ -7,6 +7,7 @@ import '../../../core/models/book_model.dart';
 import '../../../core/repository/book_repository.dart';
 import '../../../core/services/account_service.dart';
 import '../../../core/services/ads_service.dart';
+import '../../../core/services/firebase_service.dart';
 import '../../ads/open_ad_screen.dart';
 
 class MainController extends GetxController {
@@ -41,8 +42,16 @@ class MainController extends GetxController {
   void onReady() {
     super.onReady();
     _maybeShowPopupAd();
+    // A push notification that launched the app opens what it points at.
+    if (Get.isRegistered<FirebaseService>()) Get.find<FirebaseService>().openPending();
     // Coming back to the app is another chance for today's pop-up.
-    _lifecycle = AppLifecycleListener(onResume: _maybeShowPopupAd);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        // Coins or a membership bought on bonovela.com show up when the reader comes back.
+        Get.find<AccountService>().syncAccount();
+        _maybeShowPopupAd();
+      },
+    );
   }
 
   @override

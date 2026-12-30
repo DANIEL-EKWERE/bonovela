@@ -22,6 +22,15 @@ class AuthController extends GetxController {
   Future<void> social(String provider) async {
     if (!_checkTerms()) return;
     loadingProvider.value = provider;
+    if (provider == 'Google') {
+      final error = await _account.signInWithGoogle();
+      loadingProvider.value = '';
+      if (error == '') return; // cancelled
+      if (error != null) return toast("Couldn't sign in with Google", error);
+      AppRoutes.closeAuth();
+      toast('Welcome', _account.user.value?.name ?? '');
+      return;
+    }
     await Future.delayed(const Duration(milliseconds: 800));
     final error = _account.socialLogin(provider);
     loadingProvider.value = '';

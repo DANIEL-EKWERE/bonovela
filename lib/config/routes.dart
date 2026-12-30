@@ -2,6 +2,8 @@ import 'package:get/get.dart';
 
 import 'auth_middleware.dart';
 
+import '../screen/delete_account/bindings/delete_account_binding.dart';
+import '../screen/delete_account/delete_account_screen.dart';
 import '../screen/income_detail/bindings/income_detail_binding.dart';
 import '../screen/income_detail/income_detail_screen.dart';
 import '../screen/withdrawals/bindings/withdrawals_binding.dart';
@@ -165,6 +167,7 @@ class AppRoutes {
   // Support & settings
   static const onlineService = '/online_service';
   static const settings = '/settings';
+  static const deleteAccount = '/delete_account';
   static const language = '/language';
   static const pushSettings = '/push_settings';
   static const termsPolicy = '/terms_policy';
@@ -254,6 +257,12 @@ class AppRoutes {
 
     GetPage(name: onlineService, page: () => const OnlineServiceScreen(), binding: OnlineServiceBinding()),
     GetPage(name: settings, page: () => const SettingsScreen(), binding: SettingsBinding()),
+    GetPage(
+      name: deleteAccount,
+      page: () => const DeleteAccountScreen(),
+      binding: DeleteAccountBinding(),
+      middlewares: [AuthMiddleware()],
+    ),
     GetPage(name: language, page: () => const LanguageScreen(), binding: LanguageBinding()),
     GetPage(name: pushSettings, page: () => const PushSettingsScreen(), binding: PushSettingsBinding()),
     GetPage(name: termsPolicy, page: () => const TermsPolicyScreen(), binding: TermsPolicyBinding()),

@@ -12,6 +12,18 @@ class AppConstants {
   /// the app on built-in sample data.
   static const String apiUrl = String.fromEnvironment('API_URL', defaultValue: 'https://bonovela.com');
 
+  /// RevenueCat PUBLIC SDK keys (RevenueCat → Project settings → API keys):
+  /// goog_… for the Play Store app, appl_… for the App Store app. Paste them
+  /// here or pass --dart-define=RC_GOOGLE_KEY=… / RC_APPLE_KEY=… (Codemagic).
+  /// Empty = in-app purchases are off.
+  static const String revenueCatGoogleKey = String.fromEnvironment('RC_GOOGLE_KEY', defaultValue: '');
+  static const String revenueCatAppleKey = String.fromEnvironment('RC_APPLE_KEY', defaultValue: '');
+
+  /// Google Sign-In: the WEB OAuth client ID (Google Cloud → Credentials),
+  /// used as serverClientId so Google returns an ID token for the backend.
+  /// The same ID goes in the server's GOOGLE_CLIENT_IDS.
+  static const String googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID', defaultValue: '');
+
   // Genre tabs used by Discover, Rank and Categories.
   static const List<String> genres = ['Werewolf', 'Romance', 'Mafia'];
 

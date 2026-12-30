@@ -63,6 +63,13 @@ class SettingsScreen extends GetView<SettingsController> {
             row('Rate Us', onTap: controller.rateUs),
             row('Terms and Policy', onTap: () => controller.open(AppRoutes.termsPolicy)),
             row('Join Us', onTap: controller.joinUs),
+            if (controller.isLoggedIn)
+              ListTile(
+                onTap: () => controller.open(AppRoutes.deleteAccount),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                title: const Text('Delete account', style: TextStyle(fontSize: 16, color: AppColors.error)),
+                trailing: const Icon(AppIcons.chevronRight, color: AppColors.textHint),
+              ),
             const SizedBox(height: 8),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),

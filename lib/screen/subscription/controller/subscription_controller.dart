@@ -9,8 +9,8 @@ import '../../../widgets/ui_kit.dart';
 import '../models/plan.dart';
 
 /// Short Story Membership: Daily / Weekly / Monthly (auto-renewing store
-/// subscriptions) and a one-time free 24-hour trial. It covers Short Stories
-/// only; novels are still unlocked with coins.
+/// subscriptions). It covers Short Stories only; novels are still unlocked
+/// with coins. (The free 24-hour trial was switched off in Dec 2026.)
 class SubscriptionController extends GetxController {
   final _account = Get.find<AccountService>();
   final _store = Get.find<StoreService>();
@@ -18,7 +18,6 @@ class SubscriptionController extends GetxController {
   final RxList<SubscriptionPlan> plans = <SubscriptionPlan>[].obs;
   final Rxn<SubscriptionPlan> selected = Rxn<SubscriptionPlan>();
   final RxBool isPaying = false.obs;
-  final RxBool trialAvailable = false.obs;
   final RxBool autoRenewing = false.obs;
   final RxString activePlan = ''.obs;
 
@@ -62,7 +61,6 @@ class SubscriptionController extends GetxController {
     if (api == null || !_account.isLoggedIn) return;
     try {
       final s = Map<String, dynamic>.from(await api.get('wallet/membership/'));
-      trialAvailable.value = s['trial_available'] == true;
       autoRenewing.value = s['auto_renewing'] == true;
       activePlan.value = s['plan']?.toString() ?? '';
     } catch (_) {}
@@ -83,24 +81,6 @@ class SubscriptionController extends GetxController {
     if (error != null) return toast("Membership didn't start", error);
     await _loadStatus();
     toast('Welcome to Short Story Membership 💗', 'All short stories are now unlimited.');
-  }
-
-  /// The one free 24-hour Daily Membership: never charges or renews.
-  Future<void> claimTrial() async {
-    final api = _api;
-    if (!_account.isLoggedIn) {
-      Get.toNamed(AppRoutes.login);
-      return;
-    }
-    if (api == null) return;
-    try {
-      await api.post('wallet/membership/trial/');
-      await _account.syncAccount();
-      await _loadStatus();
-      toast('Your free trial has started', 'Enjoy all short stories for the next 24 hours.');
-    } on ApiException catch (e) {
-      toast("The trial didn't start", e.message);
-    }
   }
 
   Future<void> restore() async {
